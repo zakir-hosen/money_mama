@@ -516,12 +516,8 @@ class _IncomePageState extends State<IncomePage> {
             padding: const EdgeInsets.all(20.0),
             margin: const EdgeInsets.all(16.0),
             decoration: BoxDecoration(
-              gradient: LinearGradient( // IMPROVED: Added gradient
-                colors: [Colors.green.shade700, Colors.green.shade800],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(16.0), // IMPROVED: Increased radius
+              color: const Color.fromARGB(255, 2, 79, 85),
+              borderRadius: BorderRadius.circular(10.0), // IMPROVED: Increased radius
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -541,7 +537,7 @@ class _IncomePageState extends State<IncomePage> {
                   style: TextStyle(
                     color: (_totalIncome - _totalExpense) >= 0
                         ? Colors.white
-                        : Colors.white,
+                        : Colors.white, //color for over expense
                     fontSize: 24.0,
                     fontWeight: FontWeight.bold,
                   ),

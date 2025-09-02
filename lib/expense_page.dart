@@ -172,6 +172,7 @@ class _ExpensePageState extends State<ExpensePage> {
             ],
           ),
           content: SingleChildScrollView(
+            // padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 8.0),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -194,7 +195,7 @@ class _ExpensePageState extends State<ExpensePage> {
                       : (value) {
                     setDialogState(() => selectedCategory = value);
                   },
-                  decoration: const InputDecoration(labelText: 'Category'),
+                  decoration: const InputDecoration(labelText: 'Category', border: OutlineInputBorder(),),
                 ),
                 const SizedBox(height: 10),
 
@@ -239,7 +240,7 @@ class _ExpensePageState extends State<ExpensePage> {
                 TextField(
                   controller: noteController,
                   decoration: const InputDecoration(
-                    labelText: 'Note',
+                    labelText: 'Note', border: OutlineInputBorder(),
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -533,8 +534,8 @@ class _ExpensePageState extends State<ExpensePage> {
             padding: const EdgeInsets.all(20.0),
             margin: const EdgeInsets.all(16.0),
             decoration: BoxDecoration(
-              color: const Color.fromARGB(255, 22, 76, 151),
-              borderRadius: BorderRadius.circular(5.0),
+              color: const Color.fromARGB(255, 2, 79, 85),
+              borderRadius: BorderRadius.circular(10.0), // IMPROVED: Increased radius
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -552,7 +553,9 @@ class _ExpensePageState extends State<ExpensePage> {
                 Text(
                   '$_selectedCurrencySymbol${(_totalIncome - _totalExpense).toStringAsFixed(2)}',
                   style: TextStyle(
-                    color: (_totalIncome - _totalExpense) >= 0 ? Colors.greenAccent[400] : Colors.redAccent[400],
+                    color: (_totalIncome - _totalExpense) >= 0
+                        ? Colors.white
+                        : Colors.white, //color for over expense
                     fontSize: 24.0,
                     fontWeight: FontWeight.bold,
                   ),

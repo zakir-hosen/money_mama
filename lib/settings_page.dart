@@ -15,7 +15,11 @@ class _SettingsPageState extends State<SettingsPage> {
   List<Map<String, dynamic>> _categories = [];
   String _selectedCurrencyCode = 'BDT'; // FIXED: Changed default to match your app
   String _selectedCurrencySymbol = '৳';
-  List<String> _favoriteCurrencyCodes = ['BDT', 'USD', 'EUR']; // FIXED: Added BDT as default
+  List<String> _favoriteCurrencyCodes = [
+    'BDT',
+    'USD',
+    'EUR'
+  ]; // FIXED: Added BDT as default
 
   @override
   void initState() {
@@ -92,9 +96,10 @@ class _SettingsPageState extends State<SettingsPage> {
                 controller: nameController,
                 decoration: const InputDecoration(
                   labelText: 'Category Name',
-                  hintText: 'Enter category name',
+                  hintText: 'Enter category name', border: OutlineInputBorder(),
                 ),
-                textCapitalization: TextCapitalization.words, // ADDED: Auto capitalize
+                textCapitalization: TextCapitalization
+                    .words, // ADDED: Auto capitalize
               ),
             ],
           ),
@@ -129,7 +134,8 @@ class _SettingsPageState extends State<SettingsPage> {
                   }
                 } else {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Please enter a category name')),
+                    const SnackBar(
+                        content: Text('Please enter a category name')),
                   );
                 }
               },
@@ -210,16 +216,18 @@ class _SettingsPageState extends State<SettingsPage> {
               title: const Text('Manage Favorite Currencies'),
               content: SizedBox(
                 width: double.maxFinite,
-                height: 400, // ADDED: Fixed height for better UX
+                height: 300, // ADDED: Fixed height for better UX
                 child: SingleChildScrollView(
                   child: Column(
                     children: allCurrencies.map((currency) {
-                      final isFavorite = workingFavorites.contains(currency.code);
+                      final isFavorite = workingFavorites.contains(
+                          currency.code);
                       return CheckboxListTile(
                         title: Text(currency.name),
                         subtitle: Text('${currency.code} (${currency.symbol})'),
                         value: isFavorite,
-                        dense: true, // ADDED: More compact display
+                        dense: true,
+                        // ADDED: More compact display
                         onChanged: (bool? newValue) {
                           setDialogState(() {
                             if (newValue == true) {
@@ -245,7 +253,8 @@ class _SettingsPageState extends State<SettingsPage> {
                   child: const Text('Save'),
                   onPressed: () async {
                     try {
-                      await _sembastHelper.saveSettings('favoriteCurrencies', workingFavorites);
+                      await _sembastHelper.saveSettings(
+                          'favoriteCurrencies', workingFavorites);
                       await _loadFavoriteCurrencies();
                       if (!mounted) return;
                       Navigator.of(dialogContext).pop();
@@ -269,30 +278,33 @@ class _SettingsPageState extends State<SettingsPage> {
   Future<void> _confirmDeleteCategory(dynamic categoryId) async {
     final shouldDelete = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Delete Category'),
-        content: const Text(
-            'Are you sure you want to delete this category?\n\n'
-                'All expenses with this category will show as "Unknown" but the expense data will remain intact.'
-        ),
-        actions: [
-          ElevatedButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-            child: const Text('Delete', style: TextStyle(color: Colors.white)),
+      builder: (dialogContext) =>
+          AlertDialog(
+            title: const Text('Delete Category'),
+            content: const Text(
+                'Are you sure you want to delete this category?\n\n'
+                    'All expenses with this category will show as "Unknown" but the expense data will remain intact.'
+            ),
+            actions: [
+              ElevatedButton(
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+                child: const Text(
+                    'Delete', style: TextStyle(color: Colors.white)),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: const Text('Cancel'),
+              ),
+            ],
           ),
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancel'),
-          ),
-        ],
-      ),
     );
 
     if (shouldDelete == true) {
       try {
         // FIXED: Convert to String since categories use string keys
-        final keyToDelete = categoryId is String ? categoryId : categoryId.toString();
+        final keyToDelete = categoryId is String ? categoryId : categoryId
+            .toString();
         await _sembastHelper.deleteCategory(keyToDelete);
         await _loadCategories();
         widget.onCategoriesUpdated();
@@ -326,8 +338,8 @@ class _SettingsPageState extends State<SettingsPage> {
           content: TextField(
             controller: nameController,
             decoration: const InputDecoration(
-              labelText: 'Category Name',
-              hintText: 'Enter new category name',
+              labelText: 'Name',
+              hintText: 'Enter new category name', border: OutlineInputBorder(),
             ),
             textCapitalization: TextCapitalization.words,
           ),
@@ -344,11 +356,13 @@ class _SettingsPageState extends State<SettingsPage> {
                   // Check for duplicates
                   final isDuplicate = _categories.any((cat) =>
                   cat['id'] != category['id'] &&
-                      (cat['name'] as String).toLowerCase() == newName.toLowerCase());
+                      (cat['name'] as String).toLowerCase() ==
+                          newName.toLowerCase());
 
                   if (isDuplicate) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Category name already exists!')),
+                      const SnackBar(
+                          content: Text('Category name already exists!')),
                     );
                     return;
                   }
@@ -364,7 +378,8 @@ class _SettingsPageState extends State<SettingsPage> {
                   }
                 } else if (newName.isEmpty) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Please enter a category name')),
+                    const SnackBar(
+                        content: Text('Please enter a category name')),
                   );
                 } else {
                   Navigator.of(dialogContext).pop(false);
@@ -384,195 +399,202 @@ class _SettingsPageState extends State<SettingsPage> {
 
   @override
   Widget build(BuildContext context) {
+    // The key change is wrapping the main Column in a SingleChildScrollView
+    // to allow the content to scroll and prevent the overflow error.
     return Scaffold(
       appBar: AppBar(
         title: const Text('Settings'),
         elevation: 0,
       ),
-      body: Column(
-        children: [
-          // Currency Settings Section
-          Container(
-            margin: const EdgeInsets.all(16.0),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12.0),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.grey.withOpacity(0.1),
-                  spreadRadius: 1,
-                  blurRadius: 4,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Padding(
-                  padding: EdgeInsets.all(16.0),
-                  child: Text(
-                    'Currency Settings',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black87,
+      body: SingleChildScrollView(
+        child: Column(
+          children: [
+            // Currency Settings Section
+            Container(
+              margin: const EdgeInsets.all(16.0),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12.0),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.grey.withOpacity(0.1),
+                    spreadRadius: 1,
+                    blurRadius: 4,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Padding(
+                    padding: EdgeInsets.all(16.0),
+                    child: Text(
+                      'Currency Settings',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black87,
+                      ),
                     ),
                   ),
-                ),
-                ListTile(
-                  title: const Text('Default Currency'),
-                  subtitle: Text('$_selectedCurrencySymbol ($_selectedCurrencyCode)'),
-                  trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                  onTap: _showCurrencyPicker,
-                ),
-                ListTile(
-                  title: const Text('Manage Favorite Currencies'),
-                  subtitle: Text(
-                    _favoriteCurrencyCodes.join(', '),
-                    overflow: TextOverflow.ellipsis,
+                  ListTile(
+                    title: const Text('Home Currency'),
+                    subtitle: Text('$_selectedCurrencySymbol ($_selectedCurrencyCode) will track your expenses'),
+                    trailing: const Icon(Icons.double_arrow_outlined, size: 20),
+                    onTap: _showCurrencyPicker,
                   ),
-                  trailing: const Icon(Icons.edit, size: 20),
-                  onTap: _showManageFavoritesDialog,
-                ),
-              ],
+                  ListTile(
+                    title: const Text('Favorite Currencies'),
+                    subtitle: Text(
+                      _favoriteCurrencyCodes.join(', '),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    trailing: const Icon(Icons.edit, size: 20),
+                    onTap: _showManageFavoritesDialog,
+                  ),
+                ],
+              ),
             ),
-          ),
-
-          // Categories Section
-          Container(
-            margin: const EdgeInsets.symmetric(horizontal: 16.0),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12.0),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.grey.withOpacity(0.1),
-                  spreadRadius: 1,
-                  blurRadius: 4,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
-            child: Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text(
-                        'Expense Categories',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black87,
+            // Categories Section
+            Container(
+              margin: const EdgeInsets.symmetric(horizontal: 16.0),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12.0),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.grey.withOpacity(0.1),
+                    spreadRadius: 1,
+                    blurRadius: 4,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.all(16.0),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'Expense Categories',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black87,
+                          ),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.add_circle, color: Colors.blue),
+                          onPressed: () => _addCategoryDialog(context),
+                          tooltip: 'Add Category',
+                        ),
+                      ],
+                    ),
+                  ),
+                  // Categories List
+                  // Using a SizedBox with a fixed height here can still cause issues
+                  // if the content is too large. For a scrolling view, it's often
+                  // better to wrap a dynamically-sized list in the SingleChildScrollView.
+                  SizedBox(
+                    height: 400, // This fixed height could still cause an overflow within the SingleChildScrollView if it's too tall, but the SingleChildScrollView will handle it.
+                    child: _categories.isEmpty
+                        ? const Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(20.0),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.category_outlined,
+                              size: 48,
+                              color: Colors.grey,
+                            ),
+                            SizedBox(height: 16),
+                            Text(
+                              'No categories yet\nTap + to add your first category',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: Colors.grey,
+                                fontSize: 16,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      IconButton(
-                        icon: const Icon(Icons.add_circle, color: Colors.blue),
-                        onPressed: () => _addCategoryDialog(context),
-                        tooltip: 'Add Category',
-                      ),
-                    ],
-                  ),
-                ),
-
-                // Categories List
-                SizedBox(
-                  height: 400, // FIXED: Give explicit height for ReorderableListView
-                  child: _categories.isEmpty
-                      ? const Center(
-                    child: Padding(
-                      padding: EdgeInsets.all(20.0),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.category_outlined,
-                            size: 48,
-                            color: Colors.grey,
+                    )
+                        : ReorderableListView.builder(
+                      itemCount: _categories.length,
+                      onReorder: _onReorder,
+                      itemBuilder: (context, index) {
+                        final category = _categories[index];
+                        return Card(
+                          key: ValueKey(category['id']),
+                          margin: const EdgeInsets.symmetric(
+                            horizontal: 12.0,
+                            vertical: 4.0,
                           ),
-                          SizedBox(height: 16),
-                          Text(
-                            'No categories yet\nTap + to add your first category',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: Colors.grey,
-                              fontSize: 16,
+                          elevation: 0.5,
+                          child: ListTile(
+                            leading: const Icon(Icons.drag_handle, color: Colors.grey),
+                            title: Text(
+                              category['name'],
+                              style: const TextStyle(fontWeight: FontWeight.w500),
+                            ),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                IconButton(
+                                  icon: const Icon(Icons.edit, color: Colors.blue, size: 20),
+                                  onPressed: () => _editCategoryDialog(category),
+                                  tooltip: 'Edit',
+                                ),
+                                IconButton(
+                                  icon: const Icon(Icons.delete, color: Colors.red, size: 20),
+                                  onPressed: () => _confirmDeleteCategory(category['id']),
+                                  tooltip: 'Delete',
+                                ),
+                              ],
                             ),
                           ),
-                        ],
-                      ),
+                        );
+                      },
                     ),
-                  )
-                      : ReorderableListView.builder(
-                    itemCount: _categories.length,
-                    onReorder: _onReorder,
-                    itemBuilder: (context, index) {
-                      final category = _categories[index];
-                      return Card(
-                        key: ValueKey(category['id']), // FIXED: Use proper key
-                        margin: const EdgeInsets.symmetric(
-                          horizontal: 12.0,
-                          vertical: 4.0,
-                        ),
-                        elevation: 0.5,
-                        child: ListTile(
-                          leading: const Icon(Icons.drag_handle, color: Colors.grey),
-                          title: Text(
-                            category['name'],
-                            style: const TextStyle(fontWeight: FontWeight.w500),
-                          ),
-                          trailing: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              IconButton(
-                                icon: const Icon(Icons.edit, color: Colors.blue, size: 20),
-                                onPressed: () => _editCategoryDialog(category),
-                                tooltip: 'Edit',
-                              ),
-                              IconButton(
-                                icon: const Icon(Icons.delete, color: Colors.red, size: 20),
-                                onPressed: () => _confirmDeleteCategory(category['id']),
-                                tooltip: 'Delete',
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    },
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
+            // The Spacer widget is not needed and can cause issues inside a SingleChildScrollView
+            // A simple SizedBox for spacing is a better alternative.
+            const SizedBox(height: 20),
 
-          // ADDED: App Info Section
-          const Spacer(),
-          Container(
-            margin: const EdgeInsets.all(16.0),
-            padding: const EdgeInsets.all(16.0),
-            decoration: BoxDecoration(
-              color: Colors.grey.shade50,
-              borderRadius: BorderRadius.circular(8.0),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.info_outline, color: Colors.grey.shade600, size: 16),
-                const SizedBox(width: 8),
-                Text(
-                  'Money Mama v1.0',
-                  style: TextStyle(
-                    color: Colors.grey.shade600,
-                    fontSize: 14,
+            // ADDED: App Info Section
+            Container(
+              margin: const EdgeInsets.all(16.0),
+              padding: const EdgeInsets.all(16.0),
+              decoration: BoxDecoration(
+                color: Colors.grey.shade50,
+                borderRadius: BorderRadius.circular(8.0),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.info_outline, color: Colors.grey.shade600, size: 16),
+                  const SizedBox(width: 8),
+                  Text(
+                    'Money Mama v1.0',
+                    style: TextStyle(
+                      color: Colors.grey.shade600,
+                      fontSize: 14,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
