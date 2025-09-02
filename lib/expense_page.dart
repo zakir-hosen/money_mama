@@ -209,7 +209,7 @@ class _ExpensePageState extends State<ExpensePage> {
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
                         decoration: const InputDecoration(
                           hintText: 'Amount',
-                          border: UnderlineInputBorder(),
+                          border: OutlineInputBorder(),
                         ),
                       ),
                     ),
