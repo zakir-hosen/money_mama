@@ -81,7 +81,7 @@ class _ExpensePageState extends State<ExpensePage> {
     if (mounted) {
       setState(() {
         _incomes = records
-            .map((e) => {'id': e.key, ...e.value as Map<String, dynamic>})
+            .map((e) => {'id': e.key, ...e.value})
             .toList();
         _calculateTotals();
       });
@@ -130,7 +130,7 @@ class _ExpensePageState extends State<ExpensePage> {
     if (expense != null && selectedCategory != null) {
       final categoryExists = _categories.any((cat) => cat['name'] == selectedCategory);
       if (!categoryExists) {
-        _categories.add({'name': selectedCategory, 'id': 'temp_${selectedCategory}'});
+        _categories.add({'name': selectedCategory, 'id': 'temp_$selectedCategory'});
       }
     }
 
@@ -177,7 +177,7 @@ class _ExpensePageState extends State<ExpensePage> {
               children: [
                 // Category dropdown
                 DropdownButtonFormField<String>(
-                  value: selectedCategory,
+                  initialValue: selectedCategory,
                   items: _categories.isEmpty
                       ? [const DropdownMenuItem<String>(
                     value: null,
@@ -342,27 +342,14 @@ class _ExpensePageState extends State<ExpensePage> {
         title: const Text('Confirm Delete'),
         content: const Text('Are you sure you want to delete this expense?'), // FIXED: typo
         actions: [
+          ElevatedButton(
+          onPressed: () => Navigator.of(dialogContext).pop(true),
+          style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+          child: const Text('Delete', style: TextStyle(color: Colors.white)),
+        ),
           TextButton(
-            child: const Text(
-              'Cancel',
-              style: TextStyle(
-                fontSize: 16.0,
-                fontWeight: FontWeight.w600,
-                color: Colors.blueAccent,
-              ),
-            ),
-            onPressed: () => Navigator.pop(dialogContext, false),
-          ),
-          TextButton(
-            child: const Text(
-              'Delete',
-              style: TextStyle(
-                fontSize: 16.0,
-                fontWeight: FontWeight.w600,
-                color: Colors.red,
-              ),
-            ),
-            onPressed: () => Navigator.pop(dialogContext, true),
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
           ),
         ],
       ),
@@ -546,7 +533,7 @@ class _ExpensePageState extends State<ExpensePage> {
             padding: const EdgeInsets.all(20.0),
             margin: const EdgeInsets.all(16.0),
             decoration: BoxDecoration(
-              color: const Color.fromARGB(255, 79, 8, 126),
+              color: const Color.fromARGB(255, 22, 76, 151),
               borderRadius: BorderRadius.circular(5.0),
             ),
             child: Column(
@@ -563,9 +550,9 @@ class _ExpensePageState extends State<ExpensePage> {
                 const SizedBox(height: 10),
                 // ADDED: Net balance display
                 Text(
-                  'Net: $_selectedCurrencySymbol${(_totalIncome - _totalExpense).toStringAsFixed(2)}',
+                  '$_selectedCurrencySymbol${(_totalIncome - _totalExpense).toStringAsFixed(2)}',
                   style: TextStyle(
-                    color: (_totalIncome - _totalExpense) >= 0 ? Colors.green : Colors.red,
+                    color: (_totalIncome - _totalExpense) >= 0 ? Colors.greenAccent[400] : Colors.redAccent[400],
                     fontSize: 24.0,
                     fontWeight: FontWeight.bold,
                   ),
@@ -584,7 +571,7 @@ class _ExpensePageState extends State<ExpensePage> {
                           Text(
                             '$_selectedCurrencySymbol${_totalIncome.toStringAsFixed(2)}',
                             style: const TextStyle(
-                              color: Colors.green,
+                              color: Colors.white,
                               fontSize: 20.0,
                               fontWeight: FontWeight.bold,
                             ),
@@ -603,7 +590,7 @@ class _ExpensePageState extends State<ExpensePage> {
                           Text(
                             '$_selectedCurrencySymbol${_totalExpense.toStringAsFixed(2)}',
                             style: const TextStyle(
-                              color: Colors.red,
+                              color: Colors.white,
                               fontSize: 20.0,
                               fontWeight: FontWeight.bold,
                             ),

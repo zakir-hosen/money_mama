@@ -97,7 +97,7 @@ class _IncomePageState extends State<IncomePage> {
       if (mounted) {
         setState(() {
           _incomes = records
-              .map((e) => {'id': e.key, ...e.value as Map<String, dynamic>})
+              .map((e) => {'id': e.key, ...e.value})
               .toList();
           // Don't reverse since Sembast already sorts by date desc
           _calculateTotals();
@@ -119,7 +119,7 @@ class _IncomePageState extends State<IncomePage> {
       if (mounted) {
         setState(() {
           _expenses = records
-              .map((e) => {'id': e.key, ...e.value as Map<String, dynamic>})
+              .map((e) => {'id': e.key, ...e.value})
               .toList();
           _calculateTotals();
         });
@@ -522,14 +522,6 @@ class _IncomePageState extends State<IncomePage> {
                 end: Alignment.bottomRight,
               ),
               borderRadius: BorderRadius.circular(16.0), // IMPROVED: Increased radius
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.green.withOpacity(0.3),
-                  spreadRadius: 1,
-                  blurRadius: 8,
-                  offset: const Offset(0, 4),
-                ),
-              ],
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -545,11 +537,11 @@ class _IncomePageState extends State<IncomePage> {
                 const SizedBox(height: 10),
                 // ADDED: Net balance display
                 Text(
-                  'Net: $_selectedCurrencySymbol${(_totalIncome - _totalExpense).toStringAsFixed(2)}',
+                  '$_selectedCurrencySymbol${(_totalIncome - _totalExpense).toStringAsFixed(2)}',
                   style: TextStyle(
                     color: (_totalIncome - _totalExpense) >= 0
                         ? Colors.white
-                        : Colors.red.shade200,
+                        : Colors.white,
                     fontSize: 24.0,
                     fontWeight: FontWeight.bold,
                   ),
@@ -586,8 +578,8 @@ class _IncomePageState extends State<IncomePage> {
                           ),
                           Text(
                             '$_selectedCurrencySymbol${_totalExpense.toStringAsFixed(2)}',
-                            style: TextStyle(
-                              color: Colors.red.shade200,
+                            style: const TextStyle(
+                              color: Colors.white,
                               fontSize: 20.0,
                               fontWeight: FontWeight.bold,
                             ),

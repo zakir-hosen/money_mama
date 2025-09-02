@@ -216,7 +216,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     children: allCurrencies.map((currency) {
                       final isFavorite = workingFavorites.contains(currency.code);
                       return CheckboxListTile(
-                        title: Text('${currency.name}'),
+                        title: Text(currency.name),
                         subtitle: Text('${currency.code} (${currency.symbol})'),
                         value: isFavorite,
                         dense: true, // ADDED: More compact display
@@ -276,14 +276,14 @@ class _SettingsPageState extends State<SettingsPage> {
                 'All expenses with this category will show as "Unknown" but the expense data will remain intact.'
         ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancel'),
-          ),
           ElevatedButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
             style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
             child: const Text('Delete', style: TextStyle(color: Colors.white)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
           ),
         ],
       ),
@@ -480,7 +480,7 @@ class _SettingsPageState extends State<SettingsPage> {
 
                 // Categories List
                 SizedBox(
-                  height: 300, // FIXED: Give explicit height for ReorderableListView
+                  height: 400, // FIXED: Give explicit height for ReorderableListView
                   child: _categories.isEmpty
                       ? const Center(
                     child: Padding(
