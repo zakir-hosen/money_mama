@@ -121,14 +121,22 @@ class SembastHelper {
   // ====================
   Future<String> addCategory(Map<String, dynamic> data) async {
     final db = await database;
+
+    // Default type = expense if not provided
+    if (!data.containsKey('type')) {
+      data['type'] = 'expense';
+    }
+
     if (!data.containsKey('order')) {
       final categories = await getCategories();
       int newOrder = 0;
-      if (categories.isNotEmpty) {
-        newOrder = (categories.map((c) => c['order'] as int? ?? 0).reduce((a, b) => a > b ? a : b)) + 1;
+      final filtered = categories.where((c) => c['type'] == data['type']);
+      if (filtered.isNotEmpty) {
+        newOrder = (filtered.map((c) => c['order'] as int? ?? 0).reduce((a, b) => a > b ? a : b)) + 1;
       }
       data['order'] = newOrder;
     }
+
     return await _categoryStore.add(db, data);
   }
 
