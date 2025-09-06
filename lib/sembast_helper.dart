@@ -117,22 +117,21 @@ class SembastHelper {
   }
 
   // ====================
-  // Category Methods
-  // ====================
+// Category Methods
+// ====================
+
   Future<String> addCategory(Map<String, dynamic> data) async {
     final db = await database;
 
-    // Default type = expense if not provided
-    if (!data.containsKey('type')) {
-      data['type'] = 'expense';
-    }
+    // Default type = 'expense' if not provided
+    data['type'] ??= 'expense';
 
+    // Determine order if not provided
     if (!data.containsKey('order')) {
-      final categories = await getCategories();
+      final categories = await getCategories(type: data['type']);
       int newOrder = 0;
-      final filtered = categories.where((c) => c['type'] == data['type']);
-      if (filtered.isNotEmpty) {
-        newOrder = (filtered.map((c) => c['order'] as int? ?? 0).reduce((a, b) => a > b ? a : b)) + 1;
+      if (categories.isNotEmpty) {
+        newOrder = (categories.map((c) => c['order'] as int? ?? 0).reduce((a, b) => a > b ? a : b)) + 1;
       }
       data['order'] = newOrder;
     }
@@ -140,36 +139,48 @@ class SembastHelper {
     return await _categoryStore.add(db, data);
   }
 
-  Future<List<Map<String, dynamic>>> getCategories() async {
+  /// Get categories, optionally filtered by type ('income' or 'expense')
+  Future<List<Map<String, dynamic>>> getCategories({String? type}) async {
     final db = await database;
     final finder = Finder(sortOrders: [SortOrder('order', true)]);
     final records = await _categoryStore.find(db, finder: finder);
-    return records.map((r) => {'id': r.key, ...r.value}).toList();
+
+    final allCategories = records.map((r) => {'id': r.key, ...r.value}).toList();
+
+    if (type != null) {
+      return allCategories.where((c) => c['type'] == type).toList();
+    }
+    return allCategories;
   }
 
-  Future<String> updateCategory(String key, Map<String, dynamic> dataToUpdate) async { // FIXED: changed return type and parameter type
+  /// Update a category by its key
+  Future<String> updateCategory(String key, Map<String, dynamic> dataToUpdate) async {
     final db = await database;
     await _categoryStore.record(key).update(db, dataToUpdate);
     return key;
   }
 
+  /// Update the order of multiple categories at once
   Future<void> updateCategoryOrders(List<Map<String, dynamic>> categories) async {
     final db = await database;
     await db.transaction((txn) async {
       for (int i = 0; i < categories.length; i++) {
         final category = categories[i];
-        if (category['id'] != null) {
-          await _categoryStore.record(category['id'] as String).update(txn, {'order': i});
+        final id = category['id'];
+        if (id != null) {
+          await _categoryStore.record(id as String).update(txn, {'order': i});
         }
       }
     });
   }
 
-  Future<String> deleteCategory(String key) async { // FIXED: changed return type and parameter type
+  /// Delete a category by its key
+  Future<String> deleteCategory(String key) async {
     final db = await database;
     await _categoryStore.record(key).delete(db);
     return key;
   }
+
 
   // ====================
   // Settings Methods

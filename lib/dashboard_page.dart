@@ -235,7 +235,7 @@ class _DashboardPageState extends State<DashboardPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Dashboard'),
-        backgroundColor: Colors.blue.shade800,
+        backgroundColor: Colors.blue,
       ),
       body: ListView(
         children: [
