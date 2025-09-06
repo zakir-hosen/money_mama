@@ -17,10 +17,28 @@ class _SettingsPageState extends State<SettingsPage> {
   String _selectedCurrencySymbol = '৳';
   String _selectedCategoryType = 'Expense'; // Expense / Income
 
+  final List<Map<String, dynamic>> _defaultCategories = [
+    // Expense
+    {'name': '🍔 Food', 'type': 'Expense', 'order': 0},
+    {'name': '🚌 Transport', 'type': 'Expense', 'order': 1},
+    {'name': '🛍️ Shopping', 'type': 'Expense', 'order': 2},
+    {'name': '💡 Bills', 'type': 'Expense', 'order': 3},
+    {'name': '🏥 Health', 'type': 'Expense', 'order': 4},
+    {'name': '🎮 Entertainment', 'type': 'Expense', 'order': 5},
+    {'name': '📚 Education', 'type': 'Expense', 'order': 6},
+    {'name': '🏠 Rent', 'type': 'Expense', 'order': 7},
+    // Income
+    {'name': '💰 Salary', 'type': 'Income', 'order': 0},
+    {'name': '🎉 Bonus', 'type': 'Income', 'order': 1},
+    {'name': '🖥️ Freelance', 'type': 'Income', 'order': 2},
+    {'name': '🏠 Rent', 'type': 'Income', 'order': 3},
+  ];
+
   @override
   void initState() {
     super.initState();
     _loadData();
+
   }
 
   Future<void> _loadData() async {
@@ -30,11 +48,18 @@ class _SettingsPageState extends State<SettingsPage> {
 
   Future<void> _loadCategories() async {
     final categories = await _sembastHelper.getCategories();
-    if (mounted) {
-      setState(() {
-        _categories = categories;
-      });
+
+    if (categories.isEmpty) {
+      // Insert default categories if database is empty
+      for (var cat in _defaultCategories) {
+        await _sembastHelper.addCategory(cat);
+      }
+      _categories = _defaultCategories;
+    } else {
+      _categories = categories;
     }
+
+    if (mounted) setState(() {});
   }
 
   Future<void> _loadCurrency() async {
