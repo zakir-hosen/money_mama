@@ -440,7 +440,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   ),
                   ListTile(
                     title: const Text('Home Currency'),
-                    subtitle: Text('$_selectedCurrencySymbol ($_selectedCurrencyCode) will track your expenses'),
+                    subtitle: Text('$_selectedCurrencySymbol ($_selectedCurrencyCode) - will track your expanse'),
                     trailing: const Icon(Icons.double_arrow_outlined, size: 20),
                     onTap: _showCurrencyPicker,
                   ),

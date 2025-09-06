@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'sembast_helper.dart';
 import 'package:intl/intl.dart';
-import 'settings_page.dart';
 import 'package:currency_picker/currency_picker.dart';
+import 'package:money_mama/settings_page.dart'; // Make sure this path is correct
+
 
 class ExpensePage extends StatefulWidget {
   const ExpensePage({super.key});
@@ -33,7 +34,7 @@ class _ExpensePageState extends State<ExpensePage> {
     await _loadExpenses();
     await _loadIncomes();
     await _loadCategories();
-    await _loadTotalsFromDatabase(); // ADDED: Load stored totals
+    await _loadTotalsFromDatabase();
   }
 
   Future<void> _loadCurrency() async {
@@ -48,7 +49,6 @@ class _ExpensePageState extends State<ExpensePage> {
     }
   }
 
-  // ADDED: Load totals from database
   Future<void> _loadTotalsFromDatabase() async {
     final totalExpense = await SembastHelper.instance
         .getSettings('totalExpense', defaultValue: 0.0);
@@ -67,10 +67,7 @@ class _ExpensePageState extends State<ExpensePage> {
     final records = await SembastHelper.instance.getExpenses();
     if (mounted) {
       setState(() {
-        _expenses = records
-            .map((e) => {'id': e.key, ...e.value})
-            .toList();
-        // Don't reverse here since Sembast already sorts by date desc
+        _expenses = records.map((e) => {'id': e.key, ...e.value}).toList();
         _calculateTotals();
       });
     }
@@ -80,9 +77,7 @@ class _ExpensePageState extends State<ExpensePage> {
     final records = await SembastHelper.instance.getIncomes();
     if (mounted) {
       setState(() {
-        _incomes = records
-            .map((e) => {'id': e.key, ...e.value})
-            .toList();
+        _incomes = records.map((e) => {'id': e.key, ...e.value}).toList();
         _calculateTotals();
       });
     }
@@ -120,21 +115,20 @@ class _ExpensePageState extends State<ExpensePage> {
     }
   }
 
-  // FIXED: Simplified expense dialog
   Future<void> _showExpenseDialog({Map<String, dynamic>? expense}) async {
-    await _loadCategories(); // Ensure we have latest categories
+    await _loadCategories();
 
     String? selectedCategory = expense?['category'];
 
-    // If editing and category doesn't exist, add it temporarily
     if (expense != null && selectedCategory != null) {
-      final categoryExists = _categories.any((cat) => cat['name'] == selectedCategory);
+      final categoryExists =
+      _categories.any((cat) => cat['name'] == selectedCategory);
       if (!categoryExists) {
-        _categories.add({'name': selectedCategory, 'id': 'temp_$selectedCategory'});
+        _categories
+            .add({'name': selectedCategory, 'id': 'temp_$selectedCategory'});
       }
     }
 
-    // Set default category for new expenses
     if (expense == null && _categories.isNotEmpty) {
       selectedCategory = _categories.first['name'] as String?;
     }
@@ -142,9 +136,8 @@ class _ExpensePageState extends State<ExpensePage> {
     final amountController = TextEditingController(
         text: expense?['amount']?.toStringAsFixed(2) ?? '');
     final noteController = TextEditingController(text: expense?['note'] ?? '');
-    DateTime selectedDate = expense != null
-        ? DateTime.parse(expense['date'])
-        : DateTime.now();
+    DateTime selectedDate =
+    expense != null ? DateTime.parse(expense['date']) : DateTime.now();
 
     String selectedCurrencyCode = expense?['currency'] ?? _selectedCurrencyCode;
 
@@ -160,7 +153,7 @@ class _ExpensePageState extends State<ExpensePage> {
               Text(expense == null ? 'Add Expense' : 'Edit Expense'),
               if (expense != null)
                 IconButton(
-                  icon: const Icon(Icons.delete_forever, color: Colors.red),
+                  icon: const Icon(Icons.delete, color: Colors.red),
                   tooltip: 'Delete Expense',
                   onPressed: () {
                     Navigator.pop(dialogContext);
@@ -171,19 +164,20 @@ class _ExpensePageState extends State<ExpensePage> {
                 ),
             ],
           ),
+
           content: SingleChildScrollView(
-            // padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 8.0),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                // Category dropdown
                 DropdownButtonFormField<String>(
                   initialValue: selectedCategory,
                   items: _categories.isEmpty
-                      ? [const DropdownMenuItem<String>(
-                    value: null,
-                    child: Text("No categories available"),
-                  )]
+                      ? [
+                    const DropdownMenuItem<String>(
+                      value: null,
+                      child: Text("No categories available"),
+                    )
+                  ]
                       : _categories
                       .map((category) => DropdownMenuItem<String>(
                     value: category['name'] as String,
@@ -195,25 +189,27 @@ class _ExpensePageState extends State<ExpensePage> {
                       : (value) {
                     setDialogState(() => selectedCategory = value);
                   },
-                  decoration: const InputDecoration(labelText: 'Category', border: OutlineInputBorder(),),
+                  decoration: const InputDecoration(
+                    labelText: 'Category',
+                    border: OutlineInputBorder(),
+                  ),
                 ),
-                const SizedBox(height: 10),
-
-                // Amount and Currency row
+                const SizedBox(height: 16),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Expanded(
                       child: TextField(
                         controller: amountController,
-                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true),
                         decoration: const InputDecoration(
                           hintText: 'Amount',
                           border: OutlineInputBorder(),
                         ),
                       ),
                     ),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: 16),
                     DropdownButton<String>(
                       value: selectedCurrencyCode,
                       icon: const Icon(Icons.arrow_drop_down),
@@ -234,18 +230,15 @@ class _ExpensePageState extends State<ExpensePage> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 10),
-
-                // Note field
+                const SizedBox(height: 16),
                 TextField(
                   controller: noteController,
                   decoration: const InputDecoration(
-                    labelText: 'Note', border: OutlineInputBorder(),
+                    labelText: 'Note',
+                    border: OutlineInputBorder(),
                   ),
                 ),
                 const SizedBox(height: 10),
-
-                // Date picker
                 Row(
                   children: [
                     const Text('Date: '),
@@ -292,13 +285,14 @@ class _ExpensePageState extends State<ExpensePage> {
                     if (expense == null) {
                       await SembastHelper.instance.addExpense(data);
                     } else {
-                      await SembastHelper.instance.updateExpense(expense['id'], data);
+                      await SembastHelper.instance
+                          .updateExpense(expense['id'], data);
                     }
 
                     if (!mounted) return;
                     Navigator.pop(dialogContext);
                     await _loadExpenses();
-                    await _loadTotalsFromDatabase(); // ADDED: Reload totals from database
+                    await _loadTotalsFromDatabase();
 
                     if (expense == null) {
                       _scrollController.animateTo(
@@ -317,7 +311,8 @@ class _ExpensePageState extends State<ExpensePage> {
                   if (!mounted) return;
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
-                      content: Text('Please enter a valid amount and select a category.'),
+                      content: Text(
+                          'Please enter a valid amount and select a category.'),
                     ),
                   );
                 }
@@ -341,13 +336,13 @@ class _ExpensePageState extends State<ExpensePage> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Confirm Delete'),
-        content: const Text('Are you sure you want to delete this expense?'), // FIXED: typo
+        content: const Text('Are you sure you want to delete this expense?'),
         actions: [
           ElevatedButton(
-          onPressed: () => Navigator.of(dialogContext).pop(true),
-          style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-          child: const Text('Delete', style: TextStyle(color: Colors.white)),
-        ),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            child: const Text('Delete', style: TextStyle(color: Colors.white)),
+          ),
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
             child: const Text('Cancel'),
@@ -360,7 +355,7 @@ class _ExpensePageState extends State<ExpensePage> {
       try {
         await SembastHelper.instance.deleteExpense(id);
         await _loadExpenses();
-        await _loadTotalsFromDatabase(); // ADDED: Reload totals after delete
+        await _loadTotalsFromDatabase();
       } catch (e) {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
@@ -384,7 +379,7 @@ class _ExpensePageState extends State<ExpensePage> {
     );
 
     if (!mounted) return;
-    await _loadInitialData(); // SIMPLIFIED: Reload all data
+    await _loadInitialData();
   }
 
   Widget _buildCurrencyFilter() {
@@ -393,6 +388,11 @@ class _ExpensePageState extends State<ExpensePage> {
         .toSet()
         .toList()
       ..sort();
+
+    if (_selectedFilterCurrency != null &&
+        !uniqueCurrencies.contains(_selectedFilterCurrency)) {
+      _selectedFilterCurrency = null;
+    }
 
     const maxDirectDisplay = 3;
     final displayCurrencies = uniqueCurrencies.take(maxDirectDisplay).toList();
@@ -420,7 +420,7 @@ class _ExpensePageState extends State<ExpensePage> {
                 child: DropdownButton<String>(
                   value: otherCurrencies.contains(_selectedFilterCurrency)
                       ? _selectedFilterCurrency
-                      : null, // FIXED: Handle selection state
+                      : null,
                   underline: Container(),
                   hint: const Padding(
                     padding: EdgeInsets.symmetric(horizontal: 8.0),
@@ -478,7 +478,6 @@ class _ExpensePageState extends State<ExpensePage> {
 
   @override
   Widget build(BuildContext context) {
-    // Filter expenses based on the selected currency
     final filteredExpenses = _selectedFilterCurrency == null
         ? _expenses
         : _expenses
@@ -491,7 +490,8 @@ class _ExpensePageState extends State<ExpensePage> {
     for (var expense in filteredExpenses) {
       final dateString =
       DateFormat('yyyy-MM-dd').format(DateTime.parse(expense['date']));
-      final currencyCode = expense['currency'] as String? ?? _selectedCurrencyCode;
+      final currencyCode =
+          expense['currency'] as String? ?? _selectedCurrencyCode;
 
       if (!groupedExpenses.containsKey(dateString)) {
         groupedExpenses[dateString] = [];
@@ -534,14 +534,14 @@ class _ExpensePageState extends State<ExpensePage> {
             padding: const EdgeInsets.all(20.0),
             margin: const EdgeInsets.all(16.0),
             decoration: BoxDecoration(
-              color: const Color.fromARGB(255, 2, 79, 85),
-              borderRadius: BorderRadius.circular(10.0), // IMPROVED: Increased radius
+              color: const Color.fromARGB(255, 18, 42, 112),
+              borderRadius: BorderRadius.circular(5.0),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  'Current Balance:',
+                  'Balance:',
                   style: TextStyle(
                     color: Colors.white,
                     fontSize: 18.0,
@@ -549,14 +549,13 @@ class _ExpensePageState extends State<ExpensePage> {
                   ),
                 ),
                 const SizedBox(height: 10),
-                // ADDED: Net balance display
                 Text(
                   '$_selectedCurrencySymbol${(_totalIncome - _totalExpense).toStringAsFixed(2)}',
                   style: TextStyle(
                     color: (_totalIncome - _totalExpense) >= 0
-                        ? Colors.white
-                        : Colors.white, //color for over expense
-                    fontSize: 24.0,
+                        ? Colors.green
+                        : Colors.red,
+                    fontSize: 28.0,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -569,7 +568,8 @@ class _ExpensePageState extends State<ExpensePage> {
                         children: [
                           const Text(
                             'Income:',
-                            style: TextStyle(color: Colors.white, fontSize: 16.0),
+                            style: TextStyle(
+                                color: Colors.white, fontSize: 16.0),
                           ),
                           Text(
                             '$_selectedCurrencySymbol${_totalIncome.toStringAsFixed(2)}',
@@ -588,7 +588,8 @@ class _ExpensePageState extends State<ExpensePage> {
                         children: [
                           const Text(
                             'Expense:',
-                            style: TextStyle(color: Colors.white, fontSize: 16.0),
+                            style: TextStyle(
+                                color: Colors.white, fontSize: 16.0),
                           ),
                           Text(
                             '$_selectedCurrencySymbol${_totalExpense.toStringAsFixed(2)}',
@@ -648,7 +649,8 @@ class _ExpensePageState extends State<ExpensePage> {
                 dailyTotalsByCurrency[date]!;
 
                 return Card(
-                  margin: const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
+                  margin:
+                  const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
                   elevation: 0.4,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(8.0),
@@ -676,8 +678,7 @@ class _ExpensePageState extends State<ExpensePage> {
                                 totalsForDate.entries.map((entry) {
                                   final currencySymbol = CurrencyService()
                                       .findByCode(entry.key)
-                                      ?.symbol ??
-                                      '\$';
+                                      ?.symbol ?? '\$';
                                   return '$currencySymbol${entry.value.toStringAsFixed(2)}';
                                 }).join(', '),
                                 overflow: TextOverflow.ellipsis,
@@ -685,7 +686,7 @@ class _ExpensePageState extends State<ExpensePage> {
                                 style: TextStyle(
                                   fontSize: 16.0,
                                   fontWeight: FontWeight.w600,
-                                  color: Theme.of(context).colorScheme.error,
+                                  color: Colors.red.shade700,
                                 ),
                               ),
                             ),
@@ -703,8 +704,7 @@ class _ExpensePageState extends State<ExpensePage> {
                           final String categoryToDisplay =
                           categoryExists ? originalCategory : 'Unknown';
 
-                          final double amount =
-                          (expense['amount'] as num).toDouble();
+                          final double amount = (expense['amount'] as num).toDouble();
                           final String note = expense['note'] as String? ?? '';
                           final String expenseCurrencyCode =
                               expense['currency'] ?? _selectedCurrencyCode;
@@ -718,13 +718,11 @@ class _ExpensePageState extends State<ExpensePage> {
                             child: Padding(
                               padding: const EdgeInsets.symmetric(vertical: 8.0),
                               child: Row(
-                                mainAxisAlignment:
-                                MainAxisAlignment.spaceBetween,
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
                                   Expanded(
                                     child: Column(
-                                      crossAxisAlignment:
-                                      CrossAxisAlignment.start,
+                                      crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
                                         Text(
                                           categoryToDisplay,
@@ -735,8 +733,7 @@ class _ExpensePageState extends State<ExpensePage> {
                                         ),
                                         if (note.isNotEmpty)
                                           Padding(
-                                            padding:
-                                            const EdgeInsets.only(top: 2.0),
+                                            padding: const EdgeInsets.only(top: 2.0),
                                             child: Text(
                                               note,
                                               style: TextStyle(
@@ -775,8 +772,10 @@ class _ExpensePageState extends State<ExpensePage> {
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _showExpenseDialog(),
-        child: const Icon(Icons.add),
+        backgroundColor: Colors.blue,
+        child: const Icon(Icons.add, color: Colors.white),
       ),
+
     );
   }
 }

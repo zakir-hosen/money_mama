@@ -510,20 +510,20 @@ class _IncomePageState extends State<IncomePage> {
       ),
       body: Column(
         children: [
-          // Enhanced balance container
+          // Balance container
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(20.0),
             margin: const EdgeInsets.all(16.0),
             decoration: BoxDecoration(
-              color: const Color.fromARGB(255, 2, 79, 85),
-              borderRadius: BorderRadius.circular(10.0), // IMPROVED: Increased radius
+              color: const Color.fromARGB(255, 18, 42, 112),
+              borderRadius: BorderRadius.circular(5.0),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  'Current Balance:',
+                  'Balance:',
                   style: TextStyle(
                     color: Colors.white,
                     fontSize: 18.0,
@@ -531,14 +531,13 @@ class _IncomePageState extends State<IncomePage> {
                   ),
                 ),
                 const SizedBox(height: 10),
-                // ADDED: Net balance display
                 Text(
                   '$_selectedCurrencySymbol${(_totalIncome - _totalExpense).toStringAsFixed(2)}',
                   style: TextStyle(
                     color: (_totalIncome - _totalExpense) >= 0
-                        ? Colors.white
-                        : Colors.white, //color for over expense
-                    fontSize: 24.0,
+                        ? Colors.green
+                        : Colors.red,
+                    fontSize: 28.0,
                     fontWeight: FontWeight.bold,
                   ),
                 ),

@@ -219,3 +219,50 @@ class SembastHelper {
     await _settingsStore.delete(db);
   }
 }
+
+// Monthly Aggregation
+extension MonthlyStats on SembastHelper {
+  Future<Map<int, double>> getMonthlyExpenses(int year,
+      {String? currencyCode}) async {
+    final records = await getExpenses();
+
+    final Map<int, double> monthlyTotals = {};
+    for (var record in records) {
+      final data = record.value;
+      final date = DateTime.tryParse(data['date'] ?? '');
+      final amount = (data['amount'] as num).toDouble();
+      final recordCurrency = data['currency'] ?? 'BDT';
+
+      if (date != null && date.year == year) {
+        // If currency filter is given, only include matching
+        if (currencyCode == null || currencyCode == recordCurrency) {
+          final month = date.month - 1; // 0 = January
+          monthlyTotals[month] = (monthlyTotals[month] ?? 0) + amount;
+        }
+      }
+    }
+    return monthlyTotals;
+  }
+
+  Future<Map<int, double>> getMonthlyIncomes(int year,
+      {String? currencyCode}) async {
+    final records = await getIncomes();
+
+    final Map<int, double> monthlyTotals = {};
+    for (var record in records) {
+      final data = record.value;
+      final date = DateTime.tryParse(data['date'] ?? '');
+      final amount = (data['amount'] as num).toDouble();
+      final recordCurrency = data['currency'] ?? 'BDT';
+
+      if (date != null && date.year == year) {
+        // If currency filter is given, only include matching
+        if (currencyCode == null || currencyCode == recordCurrency) {
+          final month = date.month - 1; // 0 = January
+          monthlyTotals[month] = (monthlyTotals[month] ?? 0) + amount;
+        }
+      }
+    }
+    return monthlyTotals;
+  }
+}

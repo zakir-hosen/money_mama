@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'expense_page.dart';
 import 'income_page.dart';
+import 'dashboard_page.dart'; // <-- import the new page
 
 class MainPage extends StatefulWidget {
   const MainPage({super.key});
@@ -13,8 +14,9 @@ class _MainPageState extends State<MainPage> {
   int _selectedIndex = 0;
 
   static const List<Widget> _pages = <Widget>[
+    DashboardPage(),
     ExpensePage(),
-    IncomePage(),
+    IncomePage(), // <-- add the new page
   ];
 
   void _onItemTapped(int index) {
@@ -29,6 +31,10 @@ class _MainPageState extends State<MainPage> {
       body: _pages[_selectedIndex],
       bottomNavigationBar: BottomNavigationBar(
         items: const <BottomNavigationBarItem>[
+          BottomNavigationBarItem(
+            icon: Icon(Icons.list_alt),
+            label: 'Dashboard',
+          ),
           BottomNavigationBarItem(
             icon: Icon(Icons.money_off),
             label: 'Expenses',
