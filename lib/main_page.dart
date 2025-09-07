@@ -1,8 +1,8 @@
+// main_page.dart
 import 'package:flutter/material.dart';
-import 'expense_page.dart';
-import 'income_page.dart';
-import 'dashboard_page.dart'; // <-- import the new page
+import 'dashboard_page.dart';
 import 'all_record.dart';
+import 'settings_page.dart';
 
 class MainPage extends StatefulWidget {
   const MainPage({super.key});
@@ -17,8 +17,7 @@ class _MainPageState extends State<MainPage> {
   static const List<Widget> _pages = <Widget>[
     DashboardPage(),
     AllRecordPage(),
-    ExpensePage(),
-    IncomePage(), // <-- add the new page
+    SettingsPage(),
   ];
 
   void _onItemTapped(int index) {
@@ -35,23 +34,20 @@ class _MainPageState extends State<MainPage> {
         items: const <BottomNavigationBarItem>[
           BottomNavigationBarItem(
             icon: Icon(Icons.dashboard),
-            label: 'Dashboard',
+            label: 'ড্যাশবোর্ড',
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.list),
-            label: 'List',
+            label: 'সব হিসাব',
           ),
-          // BottomNavigationBarItem(
-          //   icon: Icon(Icons.money_off),
-          //   label: 'Expenses',
-          // ),
-          // BottomNavigationBarItem(
-          //   icon: Icon(Icons.attach_money),
-          //   label: 'Income',
-          // ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.settings),
+            label: 'সেটিংস',
+          ),
         ],
         currentIndex: _selectedIndex,
-        selectedItemColor: Colors.blueAccent,
+        selectedItemColor: Theme.of(context).bottomNavigationBarTheme.selectedItemColor,
+        unselectedItemColor: Theme.of(context).bottomNavigationBarTheme.unselectedItemColor,
         onTap: _onItemTapped,
       ),
     );

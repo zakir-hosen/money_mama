@@ -1,6 +1,5 @@
+// dashboard_page.dart
 import 'package:flutter/material.dart';
-import 'expense_page.dart';
-import 'income_page.dart';
 import 'sembast_helper.dart';
 import 'package:intl/intl.dart';
 import 'package:currency_picker/currency_picker.dart';
@@ -15,7 +14,6 @@ class DashboardPage extends StatefulWidget {
 class _DashboardPageState extends State<DashboardPage> {
   List<Map<String, dynamic>> _expenses = [];
   List<Map<String, dynamic>> _incomes = [];
-  List<Map<String, dynamic>> _categories = [];
   String _selectedCurrencySymbol = '৳';
   String _selectedCurrencyCode = 'BDT';
 
@@ -31,12 +29,11 @@ class _DashboardPageState extends State<DashboardPage> {
     await _loadCurrency();
     await _loadExpenses();
     await _loadIncomes();
-    await _loadCategories();
   }
 
   Future<void> _loadCurrency() async {
     final currencyCode =
-    await SembastHelper.instance.getSettings('currencyCode', defaultValue: 'BDT');
+    await SembastHelper.instance.getSetting('currencyCode', defaultValue: 'BDT');
     final currency = CurrencyService().findByCode(currencyCode);
     if (mounted && currency != null) {
       setState(() {
@@ -64,15 +61,6 @@ class _DashboardPageState extends State<DashboardPage> {
     }
   }
 
-  Future<void> _loadCategories() async {
-    final categoriesFromDb = await SembastHelper.instance.getCategories();
-    if (mounted) {
-      setState(() {
-        _categories = categoriesFromDb;
-      });
-    }
-  }
-
   List<Map<String, dynamic>> _getTopItems(List<Map<String, dynamic>> list,
       {required bool isExpense, int? month, int? year}) {
     final filtered = list.where((item) {
@@ -87,6 +75,7 @@ class _DashboardPageState extends State<DashboardPage> {
 
   Widget _buildTopItemCard(Map<String, dynamic> item,
       {required bool isExpense, double? maxAmount}) {
+    final theme = Theme.of(context);
     final String category = item['category'] ?? 'Unknown';
     final double amount = (item['amount'] as num).toDouble();
     final String currency = item['currency'] ?? _selectedCurrencyCode;
@@ -94,13 +83,18 @@ class _DashboardPageState extends State<DashboardPage> {
         CurrencyService().findByCode(currency)?.symbol ?? _selectedCurrencySymbol;
 
     final progress = (maxAmount != null && maxAmount > 0) ? (amount / maxAmount) : 0.0;
+    final isDarkMode = theme.brightness == Brightness.dark;
+
+    final color = isExpense
+        ? (isDarkMode ? Colors.red[300] : Colors.red.shade700)
+        : (isDarkMode ? Colors.green[300] : Colors.green.shade700);
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: isExpense ? Colors.red.shade50 : Colors.green.shade50,
-        border: Border.all(color: Colors.blue.shade100),
+        color: theme.cardColor,
+        border: Border.all(color: theme.dividerColor),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Column(
@@ -109,12 +103,11 @@ class _DashboardPageState extends State<DashboardPage> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(category, style: const TextStyle(fontWeight: FontWeight.bold)),
+              Text(category, style: theme.textTheme.titleMedium),
               Text(
                 '$currencySymbol${amount.toStringAsFixed(2)}',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: isExpense ? Colors.red.shade700 : Colors.green.shade700,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  color: color,
                 ),
               ),
             ],
@@ -125,10 +118,8 @@ class _DashboardPageState extends State<DashboardPage> {
             child: LinearProgressIndicator(
               value: progress,
               minHeight: 6,
-              backgroundColor: Colors.blue.shade50,
-              valueColor: AlwaysStoppedAnimation<Color>(
-                isExpense ? Colors.red.shade400 : Colors.green.shade400,
-              ),
+              backgroundColor: theme.progressIndicatorTheme.linearTrackColor,
+              valueColor: AlwaysStoppedAnimation<Color>(color!),
             ),
           ),
         ],
@@ -159,7 +150,7 @@ class _DashboardPageState extends State<DashboardPage> {
             children: [
               Text(
                 'Top of ${DateFormat.MMMM().format(DateTime(DateTime.now().year, _selectedMonth))}',
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                style: Theme.of(context).textTheme.titleLarge,
               ),
               if (_expenses.any((e) =>
               DateTime.parse(e['date']).month != _selectedMonth))
@@ -185,20 +176,21 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   Widget _buildSummaryCard(String title, double value) {
+    final theme = Theme.of(context);
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.blue.shade50,
+        color: theme.cardColor,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Colors.blue.shade100),
+        border: Border.all(color: theme.dividerColor),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+          Text(title, style: theme.textTheme.titleMedium),
           Text('$_selectedCurrencySymbol${value.toStringAsFixed(2)}',
-              style: const TextStyle(fontWeight: FontWeight.bold)),
+              style: theme.textTheme.titleMedium),
         ],
       ),
     );
@@ -233,9 +225,11 @@ class _DashboardPageState extends State<DashboardPage> {
     final yearlySave = yearlyIncome - yearlyExpense;
 
     return Scaffold(
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         title: const Text('Dashboard'),
-        backgroundColor: Colors.blue,
+        backgroundColor: Theme.of(context).appBarTheme.backgroundColor,
+        titleTextStyle: Theme.of(context).appBarTheme.titleTextStyle,
       ),
       body: ListView(
         children: [
@@ -243,7 +237,7 @@ class _DashboardPageState extends State<DashboardPage> {
           const SizedBox(height: 16),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Text('Summary', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            child: Text('Summary', style: Theme.of(context).textTheme.titleLarge),
           ),
           _buildSummaryCard('Monthly Average Expense', monthlyExpense),
           _buildSummaryCard('Monthly Average Income', monthlyIncome),
