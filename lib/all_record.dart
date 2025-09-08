@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'sembast_helper.dart';
 import 'settings_page.dart';
+import 'package:currency_picker/currency_picker.dart';
 
 class AllRecordPage extends StatefulWidget {
   const AllRecordPage({super.key});
@@ -15,7 +16,8 @@ class _AllRecordPageState extends State<AllRecordPage> {
   List<Map<String, dynamic>> _incomes = [];
   List<Map<String, dynamic>> _expenses = [];
   bool _showBalanceCard = true;
-  final String _selectedCurrencySymbol = '৳';
+  String _selectedCurrencySymbol = '৳';
+  String _selectedCurrencyCode = 'BDT';
 
   final ScrollController _scrollController = ScrollController();
 
@@ -49,8 +51,20 @@ class _AllRecordPageState extends State<AllRecordPage> {
   }
 
   Future<void> _loadInitialData() async {
+    await _loadCurrency();
     await _loadIncomes();
     await _loadExpenses();
+  }
+
+  Future<void> _loadCurrency() async {
+    final currencyCode = await SembastHelper.instance.getSetting('currencyCode', defaultValue: 'BDT');
+    final currency = CurrencyService().findByCode(currencyCode);
+    if (mounted && currency != null) {
+      setState(() {
+        _selectedCurrencyCode = currency.code;
+        _selectedCurrencySymbol = currency.symbol;
+      });
+    }
   }
 
   Future<void> _loadIncomes() async {
@@ -71,219 +85,193 @@ class _AllRecordPageState extends State<AllRecordPage> {
     }
   }
 
-  // ---------------- Add / Edit Income ----------------
-  Future<void> _addIncome({Map<String, dynamic>? income}) async {
-    final amountController = TextEditingController(
-        text: income?['amount']?.toStringAsFixed(0) ?? '');
-    DateTime selectedDate =
-    income != null ? DateTime.parse(income['date']) : DateTime.now();
-    String? selectedCategory = income?['category'];
-
+  // Unified bottom sheet for adding income and expense
+  Future<void> _showAddForm({Map<String, dynamic>? record, String? type}) async {
     final categories = await SembastHelper.instance.getCategories();
-    final incomeCategories =
-    categories.where((c) => c['type'].toString().toLowerCase() == 'income').toList();
+    final allCategories = categories.where((c) => c['type'] != null).toList();
+
+    String currentType = type ?? 'Expense';
+    String? selectedCategory = record?['category'];
+    final amountController = TextEditingController(text: record?['amount']?.toStringAsFixed(0) ?? '');
+    DateTime selectedDate = record != null ? DateTime.parse(record['date']) : DateTime.now();
+    String? note = record?['note'] ?? '';
+    final noteController = TextEditingController(text: note);
+
+    if (record != null) {
+      currentType = record['type'] == 'Income' ? 'Income' : 'Expense';
+    }
 
     if (!mounted) return;
 
-    await showDialog(
+    await showModalBottomSheet(
       context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (sfbContext, setDialogState) => AlertDialog(
-          backgroundColor: Theme.of(context).cardColor,
-          title: Text(income == null ? 'Add Income' : 'Edit Income'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  controller: amountController,
-                  keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
-                  decoration: InputDecoration(
-                    hintText: 'Amount',
-                    border: OutlineInputBorder(
-                      borderSide: BorderSide(color: Theme.of(context).primaryColorLight),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                DropdownButtonFormField<String>(
-                  value: selectedCategory,
-                  decoration: InputDecoration(
-                    labelText: 'Category (Optional)',
-                    border: OutlineInputBorder(
-                      borderSide: BorderSide(color: Theme.of(context).primaryColorLight),
-                    ),
-                  ),
-                  items: incomeCategories
-                      .map((c) => DropdownMenuItem<String>(
-                    value: c['name'],
-                    child: Text(c['name']),
-                  ))
-                      .toList(),
-                  onChanged: (value) => setDialogState(() => selectedCategory = value),
-                ),
-                const SizedBox(height: 10),
-                Row(
+      isScrollControlled: true,
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (sfbContext, setSheetState) {
+            List<Map<String, dynamic>> filteredCategories = allCategories
+                .where((c) => c['type'].toString().toLowerCase() == currentType.toLowerCase())
+                .toList();
+
+            if (selectedCategory != null && !filteredCategories.any((cat) => cat['name'] == selectedCategory)) {
+              selectedCategory = null;
+            }
+
+            return Padding(
+              padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+              child: Container(
+                padding: const EdgeInsets.all(16.0),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text('Date: '),
-                    Text(DateFormat('yyyy-MM-dd').format(selectedDate)),
-                    IconButton(
-                      icon: const Icon(Icons.calendar_today),
-                      onPressed: () async {
-                        final date = await showDatePicker(
-                          context: sfbContext,
-                          initialDate: selectedDate,
-                          firstDate: DateTime(2000),
-                          lastDate: DateTime(2100),
-                        );
-                        if (date != null) setDialogState(() => selectedDate = date);
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Expanded(
+                          child: _buildTypeButton(
+                            'Expense',
+                            currentType,
+                                (newType) {
+                              setSheetState(() {
+                                currentType = newType;
+                                selectedCategory = null;
+                              });
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: _buildTypeButton(
+                            'Income',
+                            currentType,
+                                (newType) {
+                              setSheetState(() {
+                                currentType = newType;
+                                selectedCategory = null;
+                              });
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    DropdownButtonFormField<String>(
+                      value: selectedCategory,
+                      decoration: const InputDecoration(
+                        labelText: 'Category (Optional)',
+                        border: OutlineInputBorder(),
+                      ),
+                      items: filteredCategories.map((c) => DropdownMenuItem<String>(
+                        value: c['name'],
+                        child: Text(c['name']),
+                      )).toList(),
+                      onChanged: (value) {
+                        setSheetState(() => selectedCategory = value);
                       },
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: amountController,
+                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      decoration: const InputDecoration(
+                        labelText: 'Amount',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: noteController,
+                      decoration: const InputDecoration(
+                        labelText: 'Note (Optional)',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Text('Date: ${DateFormat('yyyy-MM-dd').format(selectedDate)}'),
+                        IconButton(
+                          icon: const Icon(Icons.calendar_today),
+                          onPressed: () async {
+                            final date = await showDatePicker(
+                              context: sfbContext,
+                              initialDate: selectedDate,
+                              firstDate: DateTime(2000),
+                              lastDate: DateTime(2100),
+                            );
+                            if (date != null) setSheetState(() => selectedDate = date);
+                          },
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        minimumSize: const Size(double.infinity, 50),
+                        backgroundColor: currentType == 'Income' ? Colors.green : Colors.red,
+                      ),
+                      onPressed: () async {
+                        final amount = double.tryParse(amountController.text.trim());
+                        if (amount != null && amount > 0) {
+                          final data = {
+                            'amount': double.parse(amount.toStringAsFixed(0)),
+                            'category': selectedCategory,
+                            'note': noteController.text.trim(),
+                            'date': selectedDate.toIso8601String(),
+                          };
+
+                          if (record == null) {
+                            if (currentType == 'Income') {
+                              await SembastHelper.instance.addIncome(data);
+                            } else {
+                              await SembastHelper.instance.addExpense(data);
+                            }
+                          } else {
+                            if (currentType == 'Income') {
+                              await SembastHelper.instance.updateIncome(record['id'], data);
+                            } else {
+                              await SembastHelper.instance.updateExpense(record['id'], data);
+                            }
+                          }
+
+                          if (!mounted) return;
+                          Navigator.pop(context);
+                          await _loadInitialData();
+                        }
+                      },
+                      child: Text(
+                        record == null ? 'Add $currentType' : 'Save',
+                        style: const TextStyle(color: Colors.white, fontSize: 16),
+                      ),
                     ),
                   ],
                 ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: Text('Cancel', style: TextStyle(color: Theme.of(context).colorScheme.secondary))),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Theme.of(context).primaryColor,
               ),
-              onPressed: () async {
-                final amount = double.tryParse(amountController.text.trim());
-                if (amount != null && amount > 0) {
-                  final data = {
-                    'amount': double.parse(amount.toStringAsFixed(0)),
-                    'category': selectedCategory,
-                    'date': selectedDate.toIso8601String(),
-                  };
+            );
+          },
+        );
+      },
+    );
+  }
 
-                  if (income == null) {
-                    await SembastHelper.instance.addIncome(data);
-                  } else {
-                    await SembastHelper.instance.updateIncome(income['id'], data);
-                  }
-
-                  if (!mounted) return;
-                  Navigator.pop(context);
-                  await _loadIncomes();
-                }
-              },
-              child: const Text('Save', style: TextStyle(color: Colors.white)),
-            ),
-          ],
+  Widget _buildTypeButton(String title, String currentType, Function(String) onSelected) {
+    final bool isSelected = title == currentType;
+    return ElevatedButton(
+      onPressed: () => onSelected(title),
+      style: ElevatedButton.styleFrom(
+        backgroundColor: isSelected ? Theme.of(context).primaryColor : Theme.of(context).cardColor,
+        side: BorderSide(color: Theme.of(context).primaryColor),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      ),
+      child: Text(
+        title,
+        style: TextStyle(
+          color: isSelected ? Colors.white : Theme.of(context).primaryColor,
         ),
       ),
     );
   }
 
-  // ---------------- Add / Edit Expense ----------------
-  Future<void> _addExpense({Map<String, dynamic>? expense}) async {
-    final categories = await SembastHelper.instance.getCategories();
-    final expenseCategories =
-    categories.where((c) => c['type'].toString().toLowerCase() == 'expense').toList();
-
-    final amountController =
-    TextEditingController(text: expense?['amount']?.toStringAsFixed(0) ?? '');
-    DateTime selectedDate =
-    expense != null ? DateTime.parse(expense['date']) : DateTime.now();
-    String? selectedCategory = expense?['category'];
-
-    if (!mounted) return;
-
-    await showDialog<bool>(
-      context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (sfbContext, setDialogState) => AlertDialog(
-          backgroundColor: Theme.of(context).cardColor,
-          title: Text(expense == null ? 'Add Expense' : 'Edit Expense'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                DropdownButtonFormField<String>(
-                  value: selectedCategory,
-                  decoration: InputDecoration(
-                    labelText: 'Category (Optional)',
-                    border: OutlineInputBorder(
-                        borderSide: BorderSide(color: Theme.of(context).primaryColorLight)),
-                  ),
-                  items: expenseCategories
-                      .map((c) => DropdownMenuItem<String>(
-                    value: c['name'],
-                    child: Text(c['name']),
-                  ))
-                      .toList(),
-                  onChanged: (v) => setDialogState(() => selectedCategory = v),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: amountController,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  decoration: InputDecoration(
-                    labelText: 'Amount',
-                    border: OutlineInputBorder(
-                        borderSide: BorderSide(color: Theme.of(context).primaryColorLight)),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    const Text('Date: '),
-                    Text(DateFormat('yyyy-MM-dd').format(selectedDate)),
-                    IconButton(
-                      icon: const Icon(Icons.calendar_today),
-                      onPressed: () async {
-                        final date = await showDatePicker(
-                          context: sfbContext,
-                          initialDate: selectedDate,
-                          firstDate: DateTime(2000),
-                          lastDate: DateTime(2100),
-                        );
-                        if (date != null) setDialogState(() => selectedDate = date);
-                      },
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: Text('Cancel', style: TextStyle(color: Theme.of(context).colorScheme.secondary))),
-            ElevatedButton(
-                style: ElevatedButton.styleFrom(backgroundColor: Theme.of(context).primaryColor),
-                onPressed: () async {
-                  final amount = double.tryParse(amountController.text.trim()) ?? 0.0;
-                  if (amount > 0) {
-                    final data = {
-                      'amount': amount,
-                      'category': selectedCategory,
-                      'date': selectedDate.toIso8601String(),
-                    };
-
-                    if (expense == null) {
-                      await SembastHelper.instance.addExpense(data);
-                    } else {
-                      await SembastHelper.instance.updateExpense(expense['id'], data);
-                    }
-
-                    if (!mounted) return;
-                    Navigator.pop(context, true);
-                    await _loadExpenses();
-                  }
-                },
-                child: const Text('Save', style: TextStyle(color: Colors.white))),
-          ],
-        ),
-      ),
-    );
-  }
 
   Future<void> _deleteRecord(String type, int id) async {
     final confirm = await showDialog<bool>(
@@ -314,45 +302,6 @@ class _AllRecordPageState extends State<AllRecordPage> {
         await _loadExpenses();
       }
     }
-  }
-
-  void _showAddOptions() {
-    showModalBottomSheet(
-      context: context,
-      builder: (BuildContext context) {
-        return Container(
-          decoration: BoxDecoration(
-            color: Theme.of(context).cardColor,
-            borderRadius: const BorderRadius.only(
-              topLeft: Radius.circular(20),
-              topRight: Radius.circular(20),
-            ),
-          ),
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ListTile(
-                leading: Icon(Icons.attach_money, color: Colors.green),
-                title: Text('Add Income', style: TextStyle(color: Theme.of(context).textTheme.bodyLarge?.color)),
-                onTap: () {
-                  Navigator.pop(context);
-                  _addIncome();
-                },
-              ),
-              ListTile(
-                leading: Icon(Icons.money_off, color: Colors.red),
-                title: Text('Add Expense', style: TextStyle(color: Theme.of(context).textTheme.bodyLarge?.color)),
-                onTap: () {
-                  Navigator.pop(context);
-                  _addExpense();
-                },
-              ),
-            ],
-          ),
-        );
-      },
-    );
   }
 
   @override
@@ -439,7 +388,6 @@ class _AllRecordPageState extends State<AllRecordPage> {
           Expanded(
             child: ListView.builder(
               controller: _scrollController,
-              // Add padding at the bottom to ensure the last item is visible above the FAB
               padding: const EdgeInsets.only(bottom: 80.0),
               itemCount: allRecords.length,
               itemBuilder: (context, index) {
@@ -468,11 +416,7 @@ class _AllRecordPageState extends State<AllRecordPage> {
                       await _deleteRecord(type, record['id']);
                       return false;
                     } else if (direction == DismissDirection.startToEnd) {
-                      if (type == 'Income') {
-                        _addIncome(income: record);
-                      } else {
-                        _addExpense(expense: record);
-                      }
+                      _showAddForm(record: record, type: type);
                       return false;
                     }
                     return false;
@@ -508,7 +452,7 @@ class _AllRecordPageState extends State<AllRecordPage> {
       ),
       floatingActionButton: FloatingActionButton(
         heroTag: "addRecord",
-        onPressed: _showAddOptions,
+        onPressed: () => _showAddForm(),
         backgroundColor: Theme.of(context).primaryColor,
         child: const Icon(Icons.add, color: Colors.white),
       ),

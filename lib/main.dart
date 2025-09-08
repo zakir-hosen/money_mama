@@ -50,9 +50,14 @@ class _MyAppState extends State<MyApp> {
           title: 'টাকা হিসাব',
           debugShowCheckedModeBanner: false,
           theme: ThemeData(
-            primarySwatch: Colors.teal,
+            // Use colorScheme for modern theming
+            colorScheme: ColorScheme.fromSwatch(
+              primarySwatch: Colors.teal,
+              brightness: Brightness.light,
+            ),
             useMaterial3: true,
-            brightness: Brightness.light,
+            primaryColor: Colors.teal,
+
             appBarTheme: const AppBarTheme(
               backgroundColor: Colors.white,
               elevation: 0,
@@ -96,9 +101,15 @@ class _MyAppState extends State<MyApp> {
             ),
           ),
           darkTheme: ThemeData(
-            primarySwatch: Colors.teal,
+            // Use colorScheme for modern theming
+            colorScheme: ColorScheme.fromSwatch(
+              primarySwatch: Colors.teal,
+              brightness: Brightness.dark,
+              accentColor: Colors.tealAccent,
+            ),
             useMaterial3: true,
-            brightness: Brightness.dark,
+            primaryColor: Colors.tealAccent,
+
             appBarTheme: AppBarTheme(
               backgroundColor: Colors.grey[900],
               elevation: 0,

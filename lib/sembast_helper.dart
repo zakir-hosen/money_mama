@@ -7,7 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart';
 
 class SembastHelper {
-  // Singleton pattern
+  // Singleton pattern for a single instance of the helper
   SembastHelper._privateConstructor();
   static final SembastHelper instance = SembastHelper._privateConstructor();
 
@@ -41,6 +41,7 @@ class SembastHelper {
 
   /// Initializes the database and populates default data if needed.
   Future<void> init() async {
+    if (_db != null) return; // Prevent re-initialization
     final dir = await getApplicationDocumentsDirectory();
     await dir.create(recursive: true);
     final dbPath = join(dir.path, 'my_expense.db');
@@ -51,132 +52,139 @@ class SembastHelper {
     await _insertDefaultCategoriesIfNeeded();
   }
 
+  // A public getter for the database instance, which will initialize if needed.
+  Future<Database> get database async {
+    if (_db == null) {
+      await init();
+    }
+    return _db!;
+  }
+
   // ====================
   // Expense Methods
   // ====================
   Future<int> addExpense(Map<String, dynamic> data) async {
-    if (_db == null) throw Exception("Database not initialized");
+    final db = await database;
     if (!data.containsKey('date')) {
       data['date'] = DateTime.now().toIso8601String();
     }
-    await _updateTotal('totalExpense', (data['amount'] as num).toDouble(), add: true);
-    return await _expenseStore.add(_db!, data);
+    await _updateTotal('totalExpense', (data['amount'] as num).toDouble());
+    return await _expenseStore.add(db, data);
   }
 
   Future<List<RecordSnapshot<int, Map<String, dynamic>>>> getExpenses() async {
-    if (_db == null) throw Exception("Database not initialized");
-    return await _expenseStore.find(_db!,
+    final db = await database;
+    return await _expenseStore.find(db,
         finder: Finder(sortOrders: [
           SortOrder('date', false), // latest first
         ]));
   }
 
   Future<int> updateExpense(int key, Map<String, dynamic> data) async {
-    if (_db == null) throw Exception("Database not initialized");
-    final oldData = await _expenseStore.record(key).get(_db!);
-    if (oldData != null) {
-      final oldAmount = (oldData['amount'] as num).toDouble();
-      await _updateTotal('totalExpense', -oldAmount, add: true);
-    }
-    await _updateTotal('totalExpense', (data['amount'] as num).toDouble(), add: true);
-    await _expenseStore.record(key).update(_db!, data);
+    final db = await database;
+    final oldData = await _expenseStore.record(key).get(db);
+    final oldAmount = (oldData?['amount'] as num?)?.toDouble() ?? 0.0;
+    final newAmount = (data['amount'] as num).toDouble();
+    await _updateTotal('totalExpense', newAmount - oldAmount);
+    await _expenseStore.record(key).update(db, data);
     return key;
   }
 
-  Future<int> deleteExpense(int key) async {
-    if (_db == null) throw Exception("Database not initialized");
-    final data = await _expenseStore.record(key).get(_db!);
+  Future<void> deleteExpense(int key) async {
+    final db = await database;
+    final data = await _expenseStore.record(key).get(db);
     if (data != null) {
-      await _updateTotal('totalExpense', -(data['amount'] as num).toDouble(), add: true);
+      final amount = (data['amount'] as num).toDouble();
+      await _updateTotal('totalExpense', -amount);
     }
-    await _expenseStore.record(key).delete(_db!);
-    return key;
+    await _expenseStore.record(key).delete(db);
   }
 
   // ====================
   // Income Methods
   // ====================
   Future<int> addIncome(Map<String, dynamic> data) async {
-    if (_db == null) throw Exception("Database not initialized");
+    final db = await database;
     if (!data.containsKey('date')) {
       data['date'] = DateTime.now().toIso8601String();
     }
-    await _updateTotal('totalIncome', (data['amount'] as num).toDouble(), add: true);
-    return await _incomeStore.add(_db!, data);
+    await _updateTotal('totalIncome', (data['amount'] as num).toDouble());
+    return await _incomeStore.add(db, data);
   }
 
   Future<List<RecordSnapshot<int, Map<String, dynamic>>>> getIncomes() async {
-    if (_db == null) throw Exception("Database not initialized");
-    return await _incomeStore.find(_db!,
+    final db = await database;
+    return await _incomeStore.find(db,
         finder: Finder(sortOrders: [
           SortOrder('date', false), // latest first
         ]));
   }
 
   Future<int> updateIncome(int key, Map<String, dynamic> data) async {
-    if (_db == null) throw Exception("Database not initialized");
-    final oldData = await _incomeStore.record(key).get(_db!);
-    if (oldData != null) {
-      final oldAmount = (oldData['amount'] as num).toDouble();
-      await _updateTotal('totalIncome', -oldAmount, add: true);
-    }
-    await _updateTotal('totalIncome', (data['amount'] as num).toDouble(), add: true);
-    await _incomeStore.record(key).update(_db!, data);
+    final db = await database;
+    final oldData = await _incomeStore.record(key).get(db);
+    final oldAmount = (oldData?['amount'] as num?)?.toDouble() ?? 0.0;
+    final newAmount = (data['amount'] as num).toDouble();
+    await _updateTotal('totalIncome', newAmount - oldAmount);
+    await _incomeStore.record(key).update(db, data);
     return key;
   }
 
-  Future<int> deleteIncome(int key) async {
-    if (_db == null) throw Exception("Database not initialized");
-    final data = await _incomeStore.record(key).get(_db!);
+  Future<void> deleteIncome(int key) async {
+    final db = await database;
+    final data = await _incomeStore.record(key).get(db);
     if (data != null) {
-      await _updateTotal('totalIncome', -(data['amount'] as num).toDouble(), add: true);
+      final amount = (data['amount'] as num).toDouble();
+      await _updateTotal('totalIncome', -amount);
     }
-    await _incomeStore.record(key).delete(_db!);
-    return key;
+    await _incomeStore.record(key).delete(db);
   }
 
   // ====================
   // Category Methods
   // ====================
 
-  Future<String> addCategory(Map<String, dynamic> data) async {
-    if (_db == null) throw Exception("Database not initialized");
+  Future<void> addCategory(Map<String, dynamic> data) async {
+    final db = await database;
 
-    // Default type = expense if not provided
-    if (!data.containsKey('type')) {
-      data['type'] = 'Expense';
-    }
-
+    // Make sure a 'type' and 'order' are set if they are missing
+    data.putIfAbsent('type', () => 'Expense');
     if (!data.containsKey('order')) {
       final categories = await getCategories();
       int newOrder = 0;
       final filtered = categories.where((c) => c['type'] == data['type']);
       if (filtered.isNotEmpty) {
-        newOrder = (filtered.map((c) => c['order'] as int? ?? 0).reduce((a, b) => a > b ? a : b)) + 1;
+        newOrder = filtered
+            .map((c) => c['order'] as int? ?? 0)
+            .reduce((a, b) => a > b ? a : b) + 1;
       }
       data['order'] = newOrder;
     }
 
-    final key = await _categoryStore.add(_db!, data);
-    return key;
+    // Use the category name as the key. Sembast requires a string key for this store.
+    final String key = data['name'] as String;
+
+    // Use 'put' instead of 'add' to save the record with the explicit string key
+    await _categoryStore.record(key).put(db, data);
   }
 
+
   Future<List<Map<String, dynamic>>> getCategories() async {
-    if (_db == null) throw Exception("Database not initialized");
+    final db = await database;
     final finder = Finder(sortOrders: [SortOrder('order', true)]);
-    final records = await _categoryStore.find(_db!, finder: finder);
+    final records = await _categoryStore.find(db, finder: finder);
     return records.map((r) => {'id': r.key, ...r.value}).toList();
   }
 
   Future<String> updateCategory(String key, Map<String, dynamic> dataToUpdate) async {
-    if (_db == null) throw Exception("Database not initialized");
-    await _categoryStore.record(key).update(_db!, dataToUpdate);
+    final db = await database;
+    await _categoryStore.record(key).update(db, dataToUpdate);
     return key;
   }
 
   Future<void> updateCategoryOrders(List<Map<String, dynamic>> categories) async {
-    if (_db == null) throw Exception("Database not initialized");
-    await _db!.transaction((txn) async {
+    final db = await database;
+    await db.transaction((txn) async {
       for (int i = 0; i < categories.length; i++) {
         final category = categories[i];
         if (category['id'] != null) {
@@ -186,19 +194,17 @@ class SembastHelper {
     });
   }
 
-  Future<String> deleteCategory(String key) async {
-    if (_db == null) throw Exception("Database not initialized");
-    await _categoryStore.record(key).delete(_db!);
-    return key;
+  Future<void> deleteCategory(String key) async {
+    final db = await database;
+    await _categoryStore.record(key).delete(db);
   }
 
   /// Reset categories: delete all and insert defaults
   Future<void> resetCategories(List<Map<String, dynamic>> defaultCategories) async {
-    if (_db == null) throw Exception("Database not initialized");
-    await _db!.transaction((txn) async {
+    final db = await database;
+    await db.transaction((txn) async {
       // Delete all existing
       await _categoryStore.delete(txn);
-
       // Insert defaults with correct order
       for (var cat in defaultCategories) {
         await _categoryStore.add(txn, {
@@ -214,39 +220,35 @@ class SembastHelper {
   // Settings Methods
   // ====================
   Future<void> saveSetting(String key, dynamic value) async {
-    if (_db == null) throw Exception("Database not initialized");
-    await _settingsStore.record(key).put(_db!, {'value': value});
+    final db = await database;
+    await _settingsStore.record(key).put(db, {'value': value});
   }
 
   Future<dynamic> getSetting(String key, {dynamic defaultValue}) async {
-    if (_db == null) throw Exception("Database not initialized");
-    final record = await _settingsStore.record(key).get(_db!);
+    final db = await database;
+    final record = await _settingsStore.record(key).get(db);
     return record?['value'] ?? defaultValue;
   }
 
   // ====================
   // Total Balances
   // ====================
-  Future<void> _updateTotal(String key, double amount, {bool add = true}) async {
+  Future<void> _updateTotal(String key, double amount) async {
     final currentTotal = await getSetting(key, defaultValue: 0.0);
-    double newTotal = currentTotal as double;
-    if (add) {
-      newTotal += amount;
-    } else {
-      newTotal = amount;
-    }
+    final newTotal = (currentTotal as num).toDouble() + amount;
     await saveSetting(key, newTotal);
   }
 
   // ====================
   // Helpers
   // ====================
+
   Future<void> _insertDefaultCategoriesIfNeeded() async {
-    if (_db == null) throw Exception("Database not initialized");
-    final existing = await _categoryStore.find(_db!);
+    final db = await database;
+    final existing = await _categoryStore.find(db);
     if (existing.isEmpty) {
       for (var cat in _defaultCategories) {
-        await _categoryStore.add(_db!, cat);
+        await _categoryStore.record(cat['name'] as String).put(db, cat);
       }
     }
   }
@@ -264,10 +266,10 @@ class SembastHelper {
   }
 
   Future<void> clearAllData() async {
-    if (_db == null) throw Exception("Database not initialized");
-    await _expenseStore.delete(_db!);
-    await _incomeStore.delete(_db!);
-    await _categoryStore.delete(_db!);
-    await _settingsStore.delete(_db!);
+    final db = await database;
+    await _expenseStore.delete(db);
+    await _incomeStore.delete(db);
+    await _categoryStore.delete(db);
+    await _settingsStore.delete(db);
   }
 }
