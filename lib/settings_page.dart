@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:currency_picker/currency_picker.dart';
 import 'sembast_helper.dart';
 import 'main.dart';
-import 'package:intl/intl.dart';
 import 'category_page.dart';
 
 class SettingsPage extends StatefulWidget {

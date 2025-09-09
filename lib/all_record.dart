@@ -156,7 +156,7 @@ class _AllRecordPageState extends State<AllRecordPage> {
                     ),
                     const SizedBox(height: 20),
                     DropdownButtonFormField<String>(
-                      value: selectedCategory,
+                      initialValue: selectedCategory,
                       decoration: const InputDecoration(
                         labelText: 'Category (Optional)',
                         border: OutlineInputBorder(),

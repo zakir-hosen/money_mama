@@ -128,7 +128,7 @@ class _MyAppState extends State<MyApp> {
             progressIndicatorTheme: ProgressIndicatorThemeData(
               linearTrackColor: Colors.grey.shade700,
             ),
-            bottomNavigationBarTheme: BottomNavigationBarThemeData(
+            bottomNavigationBarTheme: const BottomNavigationBarThemeData(
               selectedItemColor: Colors.tealAccent,
               unselectedItemColor: Colors.grey,
             ),
