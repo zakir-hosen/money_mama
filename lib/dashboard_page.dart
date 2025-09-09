@@ -1,8 +1,7 @@
-// dashboard_page.dart
 import 'package:flutter/material.dart';
-import 'sembast_helper.dart';
 import 'package:intl/intl.dart';
 import 'package:currency_picker/currency_picker.dart';
+import 'sembast_helper.dart'; // Assume this file contains the database helper
 
 class DashboardPage extends StatefulWidget {
   const DashboardPage({super.key});
@@ -12,83 +11,120 @@ class DashboardPage extends StatefulWidget {
 }
 
 class _DashboardPageState extends State<DashboardPage> {
-  List<Map<String, dynamic>> _expenses = [];
-  List<Map<String, dynamic>> _incomes = [];
+  late Future<Map<String, dynamic>> _dataFuture;
+
   String _selectedCurrencySymbol = '৳';
   String _selectedCurrencyCode = 'BDT';
-
   int _selectedMonth = DateTime.now().month;
+  int _selectedYear = DateTime.now().year;
+
+  List<Map<String, dynamic>> _expenses = [];
+  List<Map<String, dynamic>> _incomes = [];
 
   @override
   void initState() {
     super.initState();
-    _loadInitialData();
+    _dataFuture = _fetchAllData();
   }
 
-  Future<void> _loadInitialData() async {
-    await _loadCurrency();
-    await _loadExpenses();
-    await _loadIncomes();
-  }
-
-  Future<void> _loadCurrency() async {
-    final currencyCode =
-    await SembastHelper.instance.getSetting('currencyCode', defaultValue: 'BDT');
+  Future<Map<String, dynamic>> _fetchAllData() async {
+    final currencyCode = await SembastHelper.instance.getSetting('currencyCode', defaultValue: 'BDT');
     final currency = CurrencyService().findByCode(currencyCode);
+
     if (mounted && currency != null) {
-      setState(() {
-        _selectedCurrencyCode = currency.code;
-        _selectedCurrencySymbol = currency.symbol;
-      });
+      _selectedCurrencyCode = currency.code;
+      _selectedCurrencySymbol = currency.symbol;
     }
+
+    final expenses = await SembastHelper.instance.getExpenses();
+    final incomes = await SembastHelper.instance.getIncomes();
+
+    _expenses = expenses.map((e) => {'id': e.key, ...e.value}).toList();
+    _incomes = incomes.map((e) => {'id': e.key, ...e.value}).toList();
+
+    return {
+      'expenses': _expenses,
+      'incomes': _incomes,
+    };
   }
 
-  Future<void> _loadExpenses() async {
-    final records = await SembastHelper.instance.getExpenses();
-    if (mounted) {
-      setState(() {
-        _expenses = records.map((e) => {'id': e.key, ...e.value}).toList();
-      });
-    }
+  Future<void> _refreshData() async {
+    setState(() {
+      _dataFuture = _fetchAllData();
+    });
   }
 
-  Future<void> _loadIncomes() async {
-    final records = await SembastHelper.instance.getIncomes();
-    if (mounted) {
-      setState(() {
-        _incomes = records.map((e) => {'id': e.key, ...e.value}).toList();
-      });
-    }
+  void _showMonthPicker() {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: const Text('Select Month'),
+          content: SizedBox(
+            width: double.maxFinite,
+            child: ListView.builder(
+              shrinkWrap: true,
+              itemCount: 12,
+              itemBuilder: (context, index) {
+                final month = index + 1;
+                return ListTile(
+                  title: Text(
+                      DateFormat.MMMM().format(DateTime(_selectedYear, month))),
+                  onTap: () {
+                    setState(() {
+                      _selectedMonth = month;
+                    });
+                    Navigator.of(context).pop();
+                  },
+                );
+              },
+            ),
+          ),
+        );
+      },
+    );
   }
 
-  List<Map<String, dynamic>> _getTopItems(List<Map<String, dynamic>> list,
-      {required bool isExpense, int? month, int? year}) {
+  List<Map<String, dynamic>> _getTopItems({
+    required List<Map<String, dynamic>> list,
+    required int month,
+    required int year,
+  }) {
+    // 1. Filter by month and year
     final filtered = list.where((item) {
       final date = DateTime.parse(item['date']);
-      if (month != null && date.month != month) return false;
-      if (year != null && date.year != year) return false;
-      return true;
+      return date.month == month && date.year == year;
     }).toList();
-    filtered.sort((a, b) => (b['amount'] as num).compareTo(a['amount'] as num));
-    return filtered.take(5).toList();
+
+    // 2. Aggregate data by category
+    final Map<String, double> categorySums = {};
+    for (var item in filtered) {
+      final category = item['category'] as String;
+      final amount = (item['amount'] as num).toDouble();
+      categorySums.update(category, (value) => value + amount,
+          ifAbsent: () => amount);
+    }
+
+    // 3. Convert aggregated map to a list of maps
+    final aggregatedList = categorySums.entries.map((entry) {
+      return {'category': entry.key, 'amount': entry.value};
+    }).toList();
+
+    // 4. Sort in descending order by amount
+    aggregatedList.sort((a, b) =>
+        (b['amount'] as num).compareTo(a['amount'] as num));
+
+    return aggregatedList.take(5).toList();
   }
 
   Widget _buildTopItemCard(Map<String, dynamic> item,
-      {required bool isExpense, double? maxAmount}) {
+      {required bool isExpense, required double totalAmount}) {
     final theme = Theme.of(context);
     final String category = item['category'] ?? 'Unknown';
     final double amount = (item['amount'] as num).toDouble();
-    final String currency = item['currency'] ?? _selectedCurrencyCode;
-    final String currencySymbol =
-        CurrencyService().findByCode(currency)?.symbol ?? _selectedCurrencySymbol;
+    final double progress = totalAmount > 0 ? (amount / totalAmount) : 0.0;
 
-    final progress = (maxAmount != null && maxAmount > 0) ? (amount / maxAmount) : 0.0;
-    final isDarkMode = theme.brightness == Brightness.dark;
-
-    final color = isExpense
-        ? const Color(0xFFDC2626)  // Professional red
-        : const Color(0xFF059669); // Professional green
-
+    final color = isExpense ? const Color(0xFFDC2626) : const Color(0xFF059669);
     final backgroundColor = isExpense
         ? const Color(0xFFDC2626).withOpacity(0.1)
         : const Color(0xFF059669).withOpacity(0.1);
@@ -130,26 +166,15 @@ class _DashboardPageState extends State<DashboardPage> {
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      category,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    Text(
-                      DateFormat('MMM dd').format(DateTime.parse(item['date'])),
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurface.withOpacity(0.6),
-                      ),
-                    ),
-                  ],
+                child: Text(
+                  category,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
               Text(
-                '$currencySymbol${amount.toStringAsFixed(2)}',
+                '$_selectedCurrencySymbol${amount.toStringAsFixed(2)}',
                 style: theme.textTheme.titleMedium?.copyWith(
                   color: color,
                   fontWeight: FontWeight.bold,
@@ -158,14 +183,27 @@ class _DashboardPageState extends State<DashboardPage> {
             ],
           ),
           const SizedBox(height: 12),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(6),
-            child: LinearProgressIndicator(
-              value: progress,
-              minHeight: 8,
-              backgroundColor: theme.colorScheme.outline.withOpacity(0.1),
-              valueColor: AlwaysStoppedAnimation<Color>(color),
-            ),
+          Row(
+            children: [
+              Expanded(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(6),
+                  child: LinearProgressIndicator(
+                    value: progress,
+                    minHeight: 8,
+                    backgroundColor: theme.colorScheme.outline.withOpacity(0.1),
+                    valueColor: AlwaysStoppedAnimation<Color>(color),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                '${(progress * 100).toStringAsFixed(0)}%',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurface.withOpacity(0.6),
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -173,17 +211,22 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   Widget _buildMonthlyTopList() {
-    final topExpenses =
-    _getTopItems(_expenses, isExpense: true, month: _selectedMonth, year: DateTime.now().year);
-    final topIncomes =
-    _getTopItems(_incomes, isExpense: false, month: _selectedMonth, year: DateTime.now().year);
+    final monthlyExpenseTotal = _expenses
+        .where((e) =>
+    DateTime.parse(e['date']).month == _selectedMonth &&
+        DateTime.parse(e['date']).year == _selectedYear)
+        .fold<double>(0, (prev, e) => prev + (e['amount'] as num).toDouble());
 
-    final maxExpenseAmount = topExpenses.isNotEmpty
-        ? topExpenses.map((e) => (e['amount'] as num).toDouble()).reduce((a, b) => a > b ? a : b)
-        : 1.0;
-    final maxIncomeAmount = topIncomes.isNotEmpty
-        ? topIncomes.map((e) => (e['amount'] as num).toDouble()).reduce((a, b) => a > b ? a : b)
-        : 1.0;
+    final monthlyIncomeTotal = _incomes
+        .where((e) =>
+    DateTime.parse(e['date']).month == _selectedMonth &&
+        DateTime.parse(e['date']).year == _selectedYear)
+        .fold<double>(0, (prev, e) => prev + (e['amount'] as num).toDouble());
+
+    final topExpenses = _getTopItems(
+        list: _expenses, month: _selectedMonth, year: _selectedYear);
+    final topIncomes = _getTopItems(
+        list: _incomes, month: _selectedMonth, year: _selectedYear);
 
     final hasAnyData = topExpenses.isNotEmpty || topIncomes.isNotEmpty;
 
@@ -196,41 +239,38 @@ class _DashboardPageState extends State<DashboardPage> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Top of ${DateFormat.MMMM().format(DateTime(DateTime.now().year, _selectedMonth))}',
+                'Top of ${DateFormat.MMMM().format(DateTime(_selectedYear, _selectedMonth))}',
                 style: Theme.of(context).textTheme.titleLarge?.copyWith(
                   fontWeight: FontWeight.bold,
                 ),
               ),
-              if (_expenses.any((e) =>
-              DateTime.parse(e['date']).month != _selectedMonth) ||
-                  _incomes.any((e) =>
-                  DateTime.parse(e['date']).month != _selectedMonth))
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              InkWell(
+                onTap: _showMonthPicker,
+                child: Container(
+                  padding:
+                  const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   decoration: BoxDecoration(
                     color: Theme.of(context).colorScheme.surface,
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(
-                      color: Theme.of(context).colorScheme.outline.withOpacity(0.3),
+                      color: Theme.of(context)
+                          .colorScheme
+                          .outline
+                          .withOpacity(0.3),
                     ),
                   ),
-                  child: DropdownButton<int>(
-                    value: _selectedMonth,
-                    underline: const SizedBox(),
-                    items: List.generate(12, (i) => i + 1).map((m) {
-                      return DropdownMenuItem(
-                        value: m,
-                        child: Text(
-                          DateFormat.MMMM().format(DateTime(DateTime.now().year, m)),
-                          style: Theme.of(context).textTheme.bodyMedium,
-                        ),
-                      );
-                    }).toList(),
-                    onChanged: (value) {
-                      if (value != null) setState(() => _selectedMonth = value);
-                    },
+                  child: Row(
+                    children: [
+                      Text(
+                        DateFormat('MMM').format(
+                            DateTime(DateTime.now().year, _selectedMonth)),
+                        style: Theme.of(context).textTheme.bodyMedium,
+                      ),
+                      const Icon(Icons.arrow_drop_down, size: 20),
+                    ],
                   ),
                 ),
+              ),
             ],
           ),
         ),
@@ -279,7 +319,8 @@ class _DashboardPageState extends State<DashboardPage> {
               ),
             ),
           ),
-          ...topExpenses.map((e) => _buildTopItemCard(e, isExpense: true, maxAmount: maxExpenseAmount)),
+          ...topExpenses.map((e) => _buildTopItemCard(e,
+              isExpense: true, totalAmount: monthlyExpenseTotal)),
         ],
         if (topIncomes.isNotEmpty) ...[
           Padding(
@@ -292,7 +333,8 @@ class _DashboardPageState extends State<DashboardPage> {
               ),
             ),
           ),
-          ...topIncomes.map((e) => _buildTopItemCard(e, isExpense: false, maxAmount: maxIncomeAmount)),
+          ...topIncomes.map((e) => _buildTopItemCard(e,
+              isExpense: false, totalAmount: monthlyIncomeTotal)),
         ],
       ],
     );
@@ -361,28 +403,26 @@ class _DashboardPageState extends State<DashboardPage> {
 
   @override
   Widget build(BuildContext context) {
-    final now = DateTime.now();
-
     final monthlyExpense = _expenses
         .where((e) =>
     DateTime.parse(e['date']).month == _selectedMonth &&
-        DateTime.parse(e['date']).year == now.year)
+        DateTime.parse(e['date']).year == _selectedYear)
         .fold<double>(0, (prev, e) => prev + (e['amount'] as num).toDouble());
 
     final monthlyIncome = _incomes
         .where((e) =>
     DateTime.parse(e['date']).month == _selectedMonth &&
-        DateTime.parse(e['date']).year == now.year)
+        DateTime.parse(e['date']).year == _selectedYear)
         .fold<double>(0, (prev, e) => prev + (e['amount'] as num).toDouble());
 
     final monthlySave = monthlyIncome - monthlyExpense;
 
     final yearlyExpense = _expenses
-        .where((e) => DateTime.parse(e['date']).year == now.year)
+        .where((e) => DateTime.parse(e['date']).year == _selectedYear)
         .fold<double>(0, (prev, e) => prev + (e['amount'] as num).toDouble());
 
     final yearlyIncome = _incomes
-        .where((e) => DateTime.parse(e['date']).year == now.year)
+        .where((e) => DateTime.parse(e['date']).year == _selectedYear)
         .fold<double>(0, (prev, e) => prev + (e['amount'] as num).toDouble());
 
     final yearlySave = yearlyIncome - yearlyExpense;
@@ -395,87 +435,96 @@ class _DashboardPageState extends State<DashboardPage> {
         automaticallyImplyLeading: false,
       ),
       body: RefreshIndicator(
-        onRefresh: _loadInitialData,
-        child: ListView(
-          children: [
-            _buildMonthlyTopList(),
-            const SizedBox(height: 24),
+        onRefresh: _refreshData,
+        child: FutureBuilder<Map<String, dynamic>>(
+          future: _dataFuture,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const Center(child: CircularProgressIndicator());
+            } else if (snapshot.hasError) {
+              return Center(child: Text('Error: ${snapshot.error}'));
+            } else {
+              return ListView(
+                children: [
+                  _buildMonthlyTopList(),
+                  const SizedBox(height: 24),
 
-            // Summary Section
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: Text(
-                'Summary',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
+                  // Summary Section
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    child: Text(
+                      'Summary',
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
 
-            // Monthly Summary
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              child: Text(
-                'This Month',
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: Theme.of(context).colorScheme.primary,
-                ),
-              ),
-            ),
-            _buildSummaryCard(
-              'Income',
-              monthlyIncome,
-              Icons.trending_up,
-              const Color(0xFF059669),
-            ),
-            _buildSummaryCard(
-              'Expense',
-              monthlyExpense,
-              Icons.trending_down,
-              const Color(0xFFDC2626),
-            ),
-            _buildSummaryCard(
-              'Savings',
-              monthlySave,
-              Icons.savings_outlined,
-              monthlySave >= 0 ? const Color(0xFF059669) : const Color(0xFFDC2626),
-            ),
+                  // Monthly Summary
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                    child: Text(
+                      'This Month',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                    ),
+                  ),
+                  _buildSummaryCard(
+                    'Income',
+                    monthlyIncome,
+                    Icons.trending_up,
+                    const Color(0xFF059669),
+                  ),
+                  _buildSummaryCard(
+                    'Expense',
+                    monthlyExpense,
+                    Icons.trending_down,
+                    const Color(0xFFDC2626),
+                  ),
+                  _buildSummaryCard(
+                    'Savings',
+                    monthlySave,
+                    Icons.savings_outlined,
+                    monthlySave >= 0 ? const Color(0xFF059669) : const Color(0xFFDC2626),
+                  ),
+                  const SizedBox(height: 16),
 
-            const SizedBox(height: 16),
-
-            // Yearly Summary
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              child: Text(
-                'This Year',
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: Theme.of(context).colorScheme.primary,
-                ),
-              ),
-            ),
-            _buildSummaryCard(
-              'Total Income',
-              yearlyIncome,
-              Icons.account_balance_wallet_outlined,
-              const Color(0xFF059669),
-            ),
-            _buildSummaryCard(
-              'Total Expense',
-              yearlyExpense,
-              Icons.receipt_long_outlined,
-              const Color(0xFFDC2626),
-            ),
-            _buildSummaryCard(
-              'Total Savings',
-              yearlySave,
-              Icons.savings_outlined,
-              yearlySave >= 0 ? const Color(0xFF059669) : const Color(0xFFDC2626),
-            ),
-
-            const SizedBox(height: 100),
-          ],
+                  // Yearly Summary
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                    child: Text(
+                      'This Year',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                    ),
+                  ),
+                  _buildSummaryCard(
+                    'Total Income',
+                    yearlyIncome,
+                    Icons.account_balance_wallet_outlined,
+                    const Color(0xFF059669),
+                  ),
+                  _buildSummaryCard(
+                    'Total Expense',
+                    yearlyExpense,
+                    Icons.receipt_long_outlined,
+                    const Color(0xFFDC2626),
+                  ),
+                  _buildSummaryCard(
+                    'Total Savings',
+                    yearlySave,
+                    Icons.savings_outlined,
+                    yearlySave >= 0 ? const Color(0xFF059669) : const Color(0xFFDC2626),
+                  ),
+                  const SizedBox(height: 100),
+                ],
+              );
+            }
+          },
         ),
       ),
     );

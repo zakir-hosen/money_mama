@@ -1,4 +1,3 @@
-// main_page.dart
 import 'package:flutter/material.dart';
 import 'dashboard_page.dart';
 import 'all_record.dart';
@@ -34,15 +33,15 @@ class _MainPageState extends State<MainPage> {
         items: const <BottomNavigationBarItem>[
           BottomNavigationBarItem(
             icon: Icon(Icons.dashboard),
-            label: 'ড্যাশবোর্ড',
+            label: 'Dashboard',
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.list),
-            label: 'সব হিসাব',
+            label: 'All Records',
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.settings),
-            label: 'সেটিংস',
+            label: 'Settings',
           ),
         ],
         currentIndex: _selectedIndex,

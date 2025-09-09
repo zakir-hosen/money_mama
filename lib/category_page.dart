@@ -1,5 +1,5 @@
-// category_page.dart
 import 'package:flutter/material.dart';
+import 'package:currency_picker/currency_picker.dart'; // Assuming this is still needed for context, though not used here.
 import 'sembast_helper.dart';
 
 class CategoryPage extends StatefulWidget {
@@ -32,32 +32,32 @@ class _CategoryPageState extends State<CategoryPage> {
 
   Future<void> _addCategory() async {
     final controller = TextEditingController();
-    final theme = Theme.of(context);
+    final theme = Theme.of(context); // Get the current theme
     final result = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: theme.cardColor,
-        title: Text("নতুন ক্যাটাগরি যোগ করুন", style: theme.textTheme.titleMedium),
+        backgroundColor: theme.cardColor, // Use theme's card color
+        title: Text("Add New Category", style: theme.textTheme.titleMedium),
         content: TextField(
           controller: controller,
-          style: theme.textTheme.bodyLarge,
+          style: theme.textTheme.bodyLarge, // Use theme's body text style
           decoration: InputDecoration(
-            hintText: "ক্যাটাগরির নাম",
-            hintStyle: theme.textTheme.bodyMedium,
+            hintText: "Category Name",
+            hintStyle: theme.textTheme.bodyMedium, // Use theme's hint text style
             border: OutlineInputBorder(
-              borderSide: BorderSide(color: theme.dividerColor),
+              borderSide: BorderSide(color: theme.dividerColor), // Use theme's divider color
             ),
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: Text("বাতিল", style: TextStyle(color: theme.colorScheme.secondary)),
+            child: Text("Cancel", style: TextStyle(color: theme.colorScheme.secondary)),
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(context, controller.text.trim()),
-            style: ElevatedButton.styleFrom(backgroundColor: theme.primaryColor),
-            child: Text("যোগ করুন", style: TextStyle(color: theme.colorScheme.onPrimary)),
+            style: ElevatedButton.styleFrom(backgroundColor: theme.primaryColor), // Use theme's primary color
+            child: Text("Add", style: TextStyle(color: theme.colorScheme.onPrimary)), // Use theme's onPrimary color
           ),
         ],
       ),
@@ -76,12 +76,12 @@ class _CategoryPageState extends State<CategoryPage> {
 
   Future<void> _editCategory(Map<String, dynamic> category) async {
     final controller = TextEditingController(text: category['name']);
-    final theme = Theme.of(context);
+    final theme = Theme.of(context); // Get the current theme
     final result = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: theme.cardColor,
-        title: Text("ক্যাটাগরি সম্পাদনা করুন", style: theme.textTheme.titleMedium),
+        title: Text("Edit Category", style: theme.textTheme.titleMedium),
         content: TextField(
           controller: controller,
           style: theme.textTheme.bodyLarge,
@@ -94,12 +94,12 @@ class _CategoryPageState extends State<CategoryPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: Text("বাতিল", style: TextStyle(color: theme.colorScheme.secondary)),
+            child: Text("Cancel", style: TextStyle(color: theme.colorScheme.secondary)),
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(context, controller.text.trim()),
             style: ElevatedButton.styleFrom(backgroundColor: theme.primaryColor),
-            child: Text("সংরক্ষণ করুন", style: TextStyle(color: theme.colorScheme.onPrimary)),
+            child: Text("Save", style: TextStyle(color: theme.colorScheme.onPrimary)),
           ),
         ],
       ),
@@ -117,16 +117,16 @@ class _CategoryPageState extends State<CategoryPage> {
     final bool? shouldDelete = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('ক্যাটাগরি মুছুন?'),
-        content: const Text('আপনি কি নিশ্চিত যে আপনি এই ক্যাটাগরি মুছে ফেলতে চান?'),
+        title: const Text('Delete Category?'),
+        content: const Text('Are you sure you want to delete this category?'),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('বাতিল'),
+            child: const Text('Cancel'),
           ),
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('মুছুন'),
+            child: const Text('Delete'),
           ),
         ],
       ),
@@ -167,15 +167,15 @@ class _CategoryPageState extends State<CategoryPage> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = Theme.of(context); // Access the current theme
     final filtered = _filteredCategories;
 
     return Scaffold(
-      backgroundColor: theme.scaffoldBackgroundColor,
+      backgroundColor: theme.scaffoldBackgroundColor, // Use theme's scaffold background color
       appBar: AppBar(
-        title: const Text("ক্যাটাগরি"),
-        backgroundColor: theme.appBarTheme.backgroundColor,
-        titleTextStyle: theme.appBarTheme.titleTextStyle,
+        title: const Text("Categories"), // Translated title
+        backgroundColor: theme.appBarTheme.backgroundColor, // Use theme's app bar background color
+        titleTextStyle: theme.appBarTheme.titleTextStyle, // Use theme's app bar title text style
       ),
       body: Column(
         children: [
@@ -185,40 +185,44 @@ class _CategoryPageState extends State<CategoryPage> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 ChoiceChip(
-                  label: const Text("খরচ"),
+                  label: const Text("Expense"), // Translated label
                   selected: _selectedType == "Expense",
                   onSelected: (_) => setState(() => _selectedType = "Expense"),
+                  selectedColor: theme.primaryColor, // Use theme's primary color when selected
+                  labelStyle: TextStyle(color: _selectedType == "Expense" ? theme.colorScheme.onPrimary : theme.textTheme.bodyMedium?.color),
                 ),
                 const SizedBox(width: 8),
                 ChoiceChip(
-                  label: const Text("আয়"),
+                  label: const Text("Income"), // Translated label
                   selected: _selectedType == "Income",
                   onSelected: (_) => setState(() => _selectedType = "Income"),
+                  selectedColor: theme.primaryColor, // Use theme's primary color when selected
+                  labelStyle: TextStyle(color: _selectedType == "Income" ? theme.colorScheme.onPrimary : theme.textTheme.bodyMedium?.color),
                 ),
               ],
             ),
           ),
-          Divider(color: theme.dividerColor),
+          Divider(color: theme.dividerColor), // Use theme's divider color
           Expanded(
             child: filtered.isEmpty
-                ? const Center(child: Text('কোনো ক্যাটাগরি নেই'))
+                ? Center(child: Text('No categories found', style: theme.textTheme.bodyLarge)) // Use theme's text style
                 : ReorderableListView(
               onReorder: _onReorder,
               children: [
                 for (final cat in filtered)
                   ListTile(
                     key: ValueKey(cat['id']),
-                    leading: Icon(Icons.drag_handle, color: theme.iconTheme.color),
-                    title: Text(cat['name'], style: theme.textTheme.titleMedium),
+                    leading: Icon(Icons.drag_handle, color: theme.iconTheme.color), // Use theme's icon color
+                    title: Text(cat['name'], style: theme.textTheme.titleMedium), // Use theme's title text style
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         IconButton(
-                          icon: Icon(Icons.edit, color: theme.iconTheme.color),
+                          icon: Icon(Icons.edit, color: theme.iconTheme.color), // Use theme's icon color
                           onPressed: () => _editCategory(cat),
                         ),
                         IconButton(
-                          icon: Icon(Icons.delete, color: theme.colorScheme.error),
+                          icon: Icon(Icons.delete, color: theme.colorScheme.error), // Use theme's error color
                           onPressed: () => _deleteCategory(cat['id']),
                         ),
                       ],
@@ -231,8 +235,9 @@ class _CategoryPageState extends State<CategoryPage> {
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: _addCategory,
-        backgroundColor: theme.floatingActionButtonTheme.backgroundColor,
-        child: Icon(Icons.add, color: theme.floatingActionButtonTheme.foregroundColor),
+        backgroundColor: theme.floatingActionButtonTheme.backgroundColor, // Use theme's FAB background color
+        foregroundColor: theme.floatingActionButtonTheme.foregroundColor, // Use theme's FAB foreground color
+        child: Icon(Icons.add),
       ),
     );
   }

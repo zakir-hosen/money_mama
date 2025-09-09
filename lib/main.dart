@@ -47,7 +47,7 @@ class _MyAppState extends State<MyApp> {
         final ThemeData darkTheme = getThemeData(darkThemeKey);
 
         return MaterialApp(
-          title: 'টাকা হিসাব',
+          title: 'Money Mama',
           debugShowCheckedModeBanner: false,
           theme: lightTheme, // Default theme
           darkTheme: darkTheme, // Default dark theme
