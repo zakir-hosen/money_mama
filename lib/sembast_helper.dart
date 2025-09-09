@@ -223,6 +223,10 @@ class SembastHelper {
     final db = await database;
     await _settingsStore.record(key).put(db, {'value': value});
   }
+  /// Saves the selected theme name.
+  Future<void> saveThemeName(String themeName) async {
+    await saveSetting('theme', themeName); // 'theme' is the key used in main.dart
+  }
 
   Future<dynamic> getSetting(String key, {dynamic defaultValue}) async {
     final db = await database;
