@@ -86,40 +86,85 @@ class _DashboardPageState extends State<DashboardPage> {
     final isDarkMode = theme.brightness == Brightness.dark;
 
     final color = isExpense
-        ? (isDarkMode ? Colors.red[300] : Colors.red.shade700)
-        : (isDarkMode ? Colors.green[300] : Colors.green.shade700);
+        ? const Color(0xFFDC2626)  // Professional red
+        : const Color(0xFF059669); // Professional green
+
+    final backgroundColor = isExpense
+        ? const Color(0xFFDC2626).withOpacity(0.1)
+        : const Color(0xFF059669).withOpacity(0.1);
 
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      padding: const EdgeInsets.all(12),
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: theme.cardColor,
-        border: Border.all(color: theme.dividerColor),
-        borderRadius: BorderRadius.circular(8),
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: theme.colorScheme.outline.withOpacity(0.2),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: theme.colorScheme.shadow.withOpacity(0.05),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(category, style: theme.textTheme.titleMedium),
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: backgroundColor,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(
+                  isExpense ? Icons.trending_down : Icons.trending_up,
+                  color: color,
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      category,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Text(
+                      DateFormat('MMM dd').format(DateTime.parse(item['date'])),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurface.withOpacity(0.6),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
               Text(
                 '$currencySymbol${amount.toStringAsFixed(2)}',
                 style: theme.textTheme.titleMedium?.copyWith(
                   color: color,
+                  fontWeight: FontWeight.bold,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 12),
           ClipRRect(
-            borderRadius: BorderRadius.circular(4),
+            borderRadius: BorderRadius.circular(6),
             child: LinearProgressIndicator(
               value: progress,
-              minHeight: 6,
-              backgroundColor: theme.progressIndicatorTheme.linearTrackColor,
-              valueColor: AlwaysStoppedAnimation<Color>(color!),
+              minHeight: 8,
+              backgroundColor: theme.colorScheme.outline.withOpacity(0.1),
+              valueColor: AlwaysStoppedAnimation<Color>(color),
             ),
           ),
         ],
@@ -140,57 +185,175 @@ class _DashboardPageState extends State<DashboardPage> {
         ? topIncomes.map((e) => (e['amount'] as num).toDouble()).reduce((a, b) => a > b ? a : b)
         : 1.0;
 
+    final hasAnyData = topExpenses.isNotEmpty || topIncomes.isNotEmpty;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          padding: const EdgeInsets.all(16),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
                 'Top of ${DateFormat.MMMM().format(DateTime(DateTime.now().year, _selectedMonth))}',
-                style: Theme.of(context).textTheme.titleLarge,
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               if (_expenses.any((e) =>
-              DateTime.parse(e['date']).month != _selectedMonth))
-                DropdownButton<int>(
-                  value: _selectedMonth,
-                  items: List.generate(12, (i) => i + 1).map((m) {
-                    return DropdownMenuItem(
-                      value: m,
-                      child: Text(DateFormat.MMMM().format(DateTime(DateTime.now().year, m))),
-                    );
-                  }).toList(),
-                  onChanged: (value) {
-                    if (value != null) setState(() => _selectedMonth = value);
-                  },
+              DateTime.parse(e['date']).month != _selectedMonth) ||
+                  _incomes.any((e) =>
+                  DateTime.parse(e['date']).month != _selectedMonth))
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.surface,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: Theme.of(context).colorScheme.outline.withOpacity(0.3),
+                    ),
+                  ),
+                  child: DropdownButton<int>(
+                    value: _selectedMonth,
+                    underline: const SizedBox(),
+                    items: List.generate(12, (i) => i + 1).map((m) {
+                      return DropdownMenuItem(
+                        value: m,
+                        child: Text(
+                          DateFormat.MMMM().format(DateTime(DateTime.now().year, m)),
+                          style: Theme.of(context).textTheme.bodyMedium,
+                        ),
+                      );
+                    }).toList(),
+                    onChanged: (value) {
+                      if (value != null) setState(() => _selectedMonth = value);
+                    },
+                  ),
                 ),
             ],
           ),
         ),
-        ...topExpenses.map((e) => _buildTopItemCard(e, isExpense: true, maxAmount: maxExpenseAmount)),
-        ...topIncomes.map((e) => _buildTopItemCard(e, isExpense: false, maxAmount: maxIncomeAmount)),
+        if (!hasAnyData)
+          Container(
+            margin: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surface,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: Theme.of(context).colorScheme.outline.withOpacity(0.2),
+              ),
+            ),
+            child: Column(
+              children: [
+                Icon(
+                  Icons.analytics_outlined,
+                  size: 48,
+                  color: Theme.of(context).colorScheme.outline,
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'No data for this month',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    color: Theme.of(context).colorScheme.outline,
+                  ),
+                ),
+                Text(
+                  'Add some transactions to see insights',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.outline,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        if (topExpenses.isNotEmpty) ...[
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: Text(
+              'Top Expenses',
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+                color: const Color(0xFFDC2626),
+              ),
+            ),
+          ),
+          ...topExpenses.map((e) => _buildTopItemCard(e, isExpense: true, maxAmount: maxExpenseAmount)),
+        ],
+        if (topIncomes.isNotEmpty) ...[
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: Text(
+              'Top Incomes',
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+                color: const Color(0xFF059669),
+              ),
+            ),
+          ),
+          ...topIncomes.map((e) => _buildTopItemCard(e, isExpense: false, maxAmount: maxIncomeAmount)),
+        ],
       ],
     );
   }
 
-  Widget _buildSummaryCard(String title, double value) {
+  Widget _buildSummaryCard(String title, double value, IconData icon, Color color) {
     final theme = Theme.of(context);
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      padding: const EdgeInsets.all(12),
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: theme.cardColor,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: theme.dividerColor),
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: theme.colorScheme.outline.withOpacity(0.2),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: theme.colorScheme.shadow.withOpacity(0.05),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(title, style: theme.textTheme.titleMedium),
-          Text('$_selectedCurrencySymbol${value.toStringAsFixed(2)}',
-              style: theme.textTheme.titleMedium),
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: color.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(
+              icon,
+              color: color,
+              size: 24,
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurface.withOpacity(0.7),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '$_selectedCurrencySymbol${value.abs().toStringAsFixed(2)}',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: value >= 0 ? color : const Color(0xFFDC2626),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -225,28 +388,95 @@ class _DashboardPageState extends State<DashboardPage> {
     final yearlySave = yearlyIncome - yearlyExpense;
 
     return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      backgroundColor: Theme.of(context).colorScheme.background,
       appBar: AppBar(
         title: const Text('Dashboard'),
-        backgroundColor: Theme.of(context).appBarTheme.backgroundColor,
-        titleTextStyle: Theme.of(context).appBarTheme.titleTextStyle,
+        centerTitle: true,
+        automaticallyImplyLeading: false,
       ),
-      body: ListView(
-        children: [
-          _buildMonthlyTopList(),
-          const SizedBox(height: 16),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Text('Summary', style: Theme.of(context).textTheme.titleLarge),
-          ),
-          _buildSummaryCard('Monthly Average Expense', monthlyExpense),
-          _buildSummaryCard('Monthly Average Income', monthlyIncome),
-          _buildSummaryCard('Monthly Average Save', monthlySave),
-          _buildSummaryCard('Yearly Average Expense', yearlyExpense),
-          _buildSummaryCard('Yearly Average Income', yearlyIncome),
-          _buildSummaryCard('Yearly Average Save', yearlySave),
-          const SizedBox(height: 30),
-        ],
+      body: RefreshIndicator(
+        onRefresh: _loadInitialData,
+        child: ListView(
+          children: [
+            _buildMonthlyTopList(),
+            const SizedBox(height: 24),
+
+            // Summary Section
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: Text(
+                'Summary',
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+
+            // Monthly Summary
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              child: Text(
+                'This Month',
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+              ),
+            ),
+            _buildSummaryCard(
+              'Income',
+              monthlyIncome,
+              Icons.trending_up,
+              const Color(0xFF059669),
+            ),
+            _buildSummaryCard(
+              'Expense',
+              monthlyExpense,
+              Icons.trending_down,
+              const Color(0xFFDC2626),
+            ),
+            _buildSummaryCard(
+              'Savings',
+              monthlySave,
+              Icons.savings_outlined,
+              monthlySave >= 0 ? const Color(0xFF059669) : const Color(0xFFDC2626),
+            ),
+
+            const SizedBox(height: 16),
+
+            // Yearly Summary
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              child: Text(
+                'This Year',
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+              ),
+            ),
+            _buildSummaryCard(
+              'Total Income',
+              yearlyIncome,
+              Icons.account_balance_wallet_outlined,
+              const Color(0xFF059669),
+            ),
+            _buildSummaryCard(
+              'Total Expense',
+              yearlyExpense,
+              Icons.receipt_long_outlined,
+              const Color(0xFFDC2626),
+            ),
+            _buildSummaryCard(
+              'Total Savings',
+              yearlySave,
+              Icons.savings_outlined,
+              yearlySave >= 0 ? const Color(0xFF059669) : const Color(0xFFDC2626),
+            ),
+
+            const SizedBox(height: 100),
+          ],
+        ),
       ),
     );
   }

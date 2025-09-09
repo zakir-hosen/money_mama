@@ -50,108 +50,189 @@ class _MyAppState extends State<MyApp> {
           title: 'টাকা হিসাব',
           debugShowCheckedModeBanner: false,
           theme: ThemeData(
-            // Use colorScheme for modern theming
-            colorScheme: ColorScheme.fromSwatch(
-              primarySwatch: Colors.teal,
-              brightness: Brightness.light,
+            // Professional Light Theme with Navy Blue and Warm Gray
+            colorScheme: const ColorScheme.light(
+              primary: Color(0xFF1E3A8A), // Deep Navy Blue
+              onPrimary: Colors.white,
+              secondary: Color(0xFF3B82F6), // Professional Blue
+              onSecondary: Colors.white,
+              surface: Color(0xFFFAFAFA), // Light Gray
+              onSurface: Color(0xFF1F2937),
+              error: Color(0xFFDC2626), // Professional Red
+              onError: Colors.white,
             ),
             useMaterial3: true,
-            primaryColor: Colors.teal,
+            primaryColor: const Color(0xFF1E3A8A),
 
             appBarTheme: const AppBarTheme(
-              backgroundColor: Colors.white,
+              backgroundColor: Color(0xFF1E3A8A),
+              foregroundColor: Colors.white,
               elevation: 0,
+              titleTextStyle: TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w600,
+                fontSize: 20,
+              ),
+              iconTheme: IconThemeData(color: Colors.white),
             ),
-            scaffoldBackgroundColor: Colors.white,
-            cardColor: Colors.teal[50],
-            dividerColor: Colors.teal[100],
-            textTheme: TextTheme(
-              titleLarge: TextStyle(color: Colors.teal[800], fontWeight: FontWeight.bold),
-              titleMedium: TextStyle(color: Colors.teal[800], fontWeight: FontWeight.bold),
-              bodyLarge: TextStyle(color: Colors.teal[800]),
-              bodyMedium: TextStyle(color: Colors.grey[600]),
+            scaffoldBackgroundColor: const Color(0xFFF8FAFC),
+            cardColor: Colors.white,
+            dividerColor: const Color(0xFFE5E7EB),
+            textTheme: const TextTheme(
+              titleLarge: TextStyle(
+                color: Color(0xFF1F2937),
+                fontWeight: FontWeight.w600,
+                fontSize: 22,
+              ),
+              titleMedium: TextStyle(
+                color: Color(0xFF374151),
+                fontWeight: FontWeight.w500,
+                fontSize: 18,
+              ),
+              bodyLarge: TextStyle(
+                color: Color(0xFF374151),
+                fontSize: 16,
+              ),
+              bodyMedium: TextStyle(
+                color: Color(0xFF6B7280),
+                fontSize: 14,
+              ),
             ),
-            progressIndicatorTheme: ProgressIndicatorThemeData(
-              linearTrackColor: Colors.teal.shade50,
+            progressIndicatorTheme: const ProgressIndicatorThemeData(
+              linearTrackColor: Color(0xFFE5E7EB),
+              color: Color(0xFF3B82F6),
             ),
-            bottomNavigationBarTheme: BottomNavigationBarThemeData(
-              selectedItemColor: Colors.teal,
-              unselectedItemColor: Colors.grey[600],
+            bottomNavigationBarTheme: const BottomNavigationBarThemeData(
+              backgroundColor: Colors.white,
+              selectedItemColor: Color(0xFF1E3A8A),
+              unselectedItemColor: Color(0xFF9CA3AF),
+              type: BottomNavigationBarType.fixed,
+              elevation: 8,
             ),
             floatingActionButtonTheme: const FloatingActionButtonThemeData(
-              backgroundColor: Colors.teal,
+              backgroundColor: Color(0xFF1E3A8A),
               foregroundColor: Colors.white,
+              elevation: 6,
             ),
             iconTheme: const IconThemeData(
-              color: Colors.teal,
+              color: Color(0xFF6B7280),
             ),
             switchTheme: SwitchThemeData(
               thumbColor: WidgetStateProperty.resolveWith((states) {
                 if (states.contains(WidgetState.selected)) {
-                  return Colors.teal;
+                  return const Color(0xFF1E3A8A);
                 }
-                return Colors.grey;
+                return const Color(0xFF9CA3AF);
               }),
               trackColor: WidgetStateProperty.resolveWith((states) {
                 if (states.contains(WidgetState.selected)) {
-                  return Colors.teal.withOpacity(0.5);
+                  return const Color(0xFF1E3A8A).withOpacity(0.3);
                 }
-                return Colors.grey.withOpacity(0.5);
+                return const Color(0xFF9CA3AF).withOpacity(0.3);
               }),
+            ),
+            elevatedButtonTheme: ElevatedButtonThemeData(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF1E3A8A),
+                foregroundColor: Colors.white,
+                elevation: 2,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
             ),
           ),
           darkTheme: ThemeData(
-            // Use colorScheme for modern theming
-            colorScheme: ColorScheme.fromSwatch(
-              primarySwatch: Colors.teal,
-              brightness: Brightness.dark,
-              accentColor: Colors.tealAccent,
+            // Professional Dark Theme with Sophisticated Dark Colors
+            colorScheme: const ColorScheme.dark(
+              primary: Color(0xFF60A5FA), // Lighter Blue for dark theme
+              onPrimary: Color(0xFF1F2937),
+              secondary: Color(0xFF3B82F6),
+              onSecondary: Colors.white,
+              surface: Color(0xFF1F2937), // Dark Gray
+              onSurface: Color(0xFFF9FAFB),
+              error: Color(0xFFF87171), // Softer Red for dark theme
+              onError: Color(0xFF1F2937),
             ),
             useMaterial3: true,
-            primaryColor: Colors.tealAccent,
+            primaryColor: const Color(0xFF60A5FA),
 
-            appBarTheme: AppBarTheme(
-              backgroundColor: Colors.grey[900],
+            appBarTheme: const AppBarTheme(
+              backgroundColor: Color(0xFF1F2937),
+              foregroundColor: Colors.white,
               elevation: 0,
-              titleTextStyle: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-              iconTheme: const IconThemeData(color: Colors.white),
+              titleTextStyle: TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w600,
+                fontSize: 20,
+              ),
+              iconTheme: IconThemeData(color: Colors.white),
             ),
-            scaffoldBackgroundColor: Colors.grey[900],
-            cardColor: Colors.grey[800],
-            dividerColor: Colors.grey[700],
+            scaffoldBackgroundColor: const Color(0xFF111827),
+            cardColor: const Color(0xFF1F2937),
+            dividerColor: const Color(0xFF374151),
             textTheme: const TextTheme(
-              titleLarge: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-              titleMedium: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-              bodyLarge: TextStyle(color: Colors.white),
-              bodyMedium: TextStyle(color: Colors.grey),
+              titleLarge: TextStyle(
+                color: Color(0xFFF9FAFB),
+                fontWeight: FontWeight.w600,
+                fontSize: 22,
+              ),
+              titleMedium: TextStyle(
+                color: Color(0xFFF3F4F6),
+                fontWeight: FontWeight.w500,
+                fontSize: 18,
+              ),
+              bodyLarge: TextStyle(
+                color: Color(0xFFE5E7EB),
+                fontSize: 16,
+              ),
+              bodyMedium: TextStyle(
+                color: Color(0xFF9CA3AF),
+                fontSize: 14,
+              ),
             ),
-            progressIndicatorTheme: ProgressIndicatorThemeData(
-              linearTrackColor: Colors.grey.shade700,
+            progressIndicatorTheme: const ProgressIndicatorThemeData(
+              linearTrackColor: Color(0xFF374151),
+              color: Color(0xFF60A5FA),
             ),
             bottomNavigationBarTheme: const BottomNavigationBarThemeData(
-              selectedItemColor: Colors.tealAccent,
-              unselectedItemColor: Colors.grey,
+              backgroundColor: Color(0xFF1F2937),
+              selectedItemColor: Color(0xFF60A5FA),
+              unselectedItemColor: Color(0xFF9CA3AF),
+              type: BottomNavigationBarType.fixed,
+              elevation: 8,
             ),
             floatingActionButtonTheme: const FloatingActionButtonThemeData(
-              backgroundColor: Colors.tealAccent,
-              foregroundColor: Colors.black,
+              backgroundColor: Color(0xFF60A5FA),
+              foregroundColor: Color(0xFF1F2937),
+              elevation: 6,
             ),
             iconTheme: const IconThemeData(
-              color: Colors.white,
+              color: Color(0xFF9CA3AF),
             ),
             switchTheme: SwitchThemeData(
               thumbColor: WidgetStateProperty.resolveWith((states) {
                 if (states.contains(WidgetState.selected)) {
-                  return Colors.tealAccent;
+                  return const Color(0xFF60A5FA);
                 }
-                return Colors.grey;
+                return const Color(0xFF6B7280);
               }),
               trackColor: WidgetStateProperty.resolveWith((states) {
                 if (states.contains(WidgetState.selected)) {
-                  return Colors.tealAccent.withOpacity(0.5);
+                  return const Color(0xFF60A5FA).withOpacity(0.3);
                 }
-                return Colors.grey.withOpacity(0.5);
+                return const Color(0xFF6B7280).withOpacity(0.3);
               }),
+            ),
+            elevatedButtonTheme: ElevatedButtonThemeData(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF60A5FA),
+                foregroundColor: const Color(0xFF1F2937),
+                elevation: 2,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
             ),
           ),
           themeMode: themeMode,
