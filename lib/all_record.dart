@@ -105,7 +105,7 @@ class _AllRecordPageState extends State<AllRecordPage> {
 
     await showModalBottomSheet(
       context: context,
-      isScrollControlled: true,
+      isScrollControlled: true, // This is crucial!
       backgroundColor: Theme.of(context).colorScheme.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
@@ -121,197 +121,204 @@ class _AllRecordPageState extends State<AllRecordPage> {
               selectedCategory = null;
             }
 
-            return Container(
-              padding: EdgeInsets.fromLTRB(
-                  24.0,
-                  20.0,
-                  24.0,
-                  MediaQuery.of(context).viewInsets.bottom + 24.0
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // Handle bar
-                  Center(
-                    child: Container(
-                      width: 40,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.outline,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-
-                  // Title
-                  Text(
-                    record == null ? 'Add New Record' : 'Edit Record',
-                    style: Theme.of(context).textTheme.titleLarge,
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 24),
-
-                  // Type Selection
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _buildTypeButton(
-                          'Expense',
-                          currentType,
-                              (newType) {
-                            setSheetState(() {
-                              currentType = newType;
-                              selectedCategory = null;
-                            });
-                          },
+            // *** Wrap the Column with SingleChildScrollView ***
+            return SingleChildScrollView(
+              child: Container(
+                padding: EdgeInsets.fromLTRB(
+                    24.0,
+                    20.0,
+                    24.0,
+                    // The MediaQuery.of(context).viewInsets.bottom + 24.0 ensures the form
+                    // is pushed up to be above the keyboard, and we add some padding.
+                    MediaQuery.of(context).viewInsets.bottom + 24.0
+                ),
+                // No need for Column's mainAxisSize: MainAxisSize.min here anymore,
+                // SingleChildScrollView will manage the height.
+                child: Column(
+                  mainAxisSize: MainAxisSize.min, // This is still useful for the Column itself if not constrained by parent
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // Handle bar
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).colorScheme.outline,
+                          borderRadius: BorderRadius.circular(2),
                         ),
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: _buildTypeButton(
-                          'Income',
-                          currentType,
-                              (newType) {
-                            setSheetState(() {
-                              currentType = newType;
-                              selectedCategory = null;
-                            });
-                          },
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 20),
-
-                  DropdownButtonFormField<String>(
-                    value: selectedCategory,
-                    decoration: InputDecoration(
-                      labelText: 'Category (Optional)',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      filled: true,
-                      fillColor: Theme.of(context).colorScheme.surface,
                     ),
-                    items: filteredCategories.map((c) => DropdownMenuItem<String>(
-                      value: c['name'],
-                      child: Text(c['name']),
-                    )).toList(),
-                    onChanged: (value) {
-                      setSheetState(() => selectedCategory = value);
-                    },
-                  ),
-                  const SizedBox(height: 16),
+                    const SizedBox(height: 20),
 
-                  TextField(
-                    controller: amountController,
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    decoration: InputDecoration(
-                      labelText: 'Amount',
-                      prefixText: _selectedCurrencySymbol,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      filled: true,
-                      fillColor: Theme.of(context).colorScheme.surface,
+                    // Title
+                    Text(
+                      record == null ? 'Add New Record' : 'Edit Record',
+                      style: Theme.of(context).textTheme.titleLarge,
+                      textAlign: TextAlign.center,
                     ),
-                  ),
-                  const SizedBox(height: 16),
+                    const SizedBox(height: 24),
 
-                  TextField(
-                    controller: noteController,
-                    maxLines: 2,
-                    decoration: InputDecoration(
-                      labelText: 'Note (Optional)',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      filled: true,
-                      fillColor: Theme.of(context).colorScheme.surface,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-
-                  // Date Picker
-                  InkWell(
-                    onTap: () async {
-                      final date = await showDatePicker(
-                        context: sfbContext,
-                        initialDate: selectedDate,
-                        firstDate: DateTime(2000),
-                        lastDate: DateTime(2100),
-                      );
-                      if (date != null) setSheetState(() => selectedDate = date);
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        border: Border.all(color: Theme.of(context).colorScheme.outline),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(Icons.calendar_today, color: Theme.of(context).colorScheme.primary),
-                          const SizedBox(width: 12),
-                          Text(
-                            'Date: ${DateFormat('MMM dd, yyyy').format(selectedDate)}',
-                            style: Theme.of(context).textTheme.bodyLarge,
+                    // Type Selection
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _buildTypeButton(
+                            'Expense',
+                            currentType,
+                                (newType) {
+                              setSheetState(() {
+                                currentType = newType;
+                                selectedCategory = null;
+                              });
+                            },
                           ),
-                        ],
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: _buildTypeButton(
+                            'Income',
+                            currentType,
+                                (newType) {
+                              setSheetState(() {
+                                currentType = newType;
+                                selectedCategory = null;
+                              });
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+
+                    DropdownButtonFormField<String>(
+                      value: selectedCategory,
+                      decoration: InputDecoration(
+                        labelText: 'Category (Optional)',
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        filled: true,
+                        fillColor: Theme.of(context).colorScheme.surface,
+                      ),
+                      items: filteredCategories.map((c) => DropdownMenuItem<String>(
+                        value: c['name'],
+                        child: Text(c['name']),
+                      )).toList(),
+                      onChanged: (value) {
+                        setSheetState(() => selectedCategory = value);
+                      },
+                    ),
+                    const SizedBox(height: 16),
+
+                    TextField(
+                      controller: amountController,
+                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      decoration: InputDecoration(
+                        labelText: 'Amount',
+                        prefixText: _selectedCurrencySymbol,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        filled: true,
+                        fillColor: Theme.of(context).colorScheme.surface,
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 24),
+                    const SizedBox(height: 16),
 
-                  ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      minimumSize: const Size(double.infinity, 52),
-                      backgroundColor: currentType == 'Income'
-                          ? const Color(0xFF059669)
-                          : const Color(0xFFDC2626),
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
+                    TextField(
+                      controller: noteController,
+                      maxLines: 2,
+                      decoration: InputDecoration(
+                        labelText: 'Note (Optional)',
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        filled: true,
+                        fillColor: Theme.of(context).colorScheme.surface,
                       ),
-                      elevation: 2,
                     ),
-                    onPressed: () async {
-                      final amount = double.tryParse(amountController.text.trim());
-                      if (amount != null && amount > 0) {
-                        final data = {
-                          'amount': double.parse(amount.toStringAsFixed(0)),
-                          'category': selectedCategory,
-                          'note': noteController.text.trim(),
-                          'date': selectedDate.toIso8601String(),
-                        };
+                    const SizedBox(height: 16),
 
-                        if (record == null) {
-                          if (currentType == 'Income') {
-                            await SembastHelper.instance.addIncome(data);
+                    // Date Picker
+                    InkWell(
+                      onTap: () async {
+                        final date = await showDatePicker(
+                          context: sfbContext,
+                          initialDate: selectedDate,
+                          firstDate: DateTime(2000),
+                          lastDate: DateTime(2100),
+                        );
+                        if (date != null) setSheetState(() => selectedDate = date);
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          border: Border.all(color: Theme.of(context).colorScheme.outline),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(Icons.calendar_today, color: Theme.of(context).colorScheme.primary),
+                            const SizedBox(width: 12),
+                            Text(
+                              'Date: ${DateFormat('MMM dd, yyyy').format(selectedDate)}',
+                              style: Theme.of(context).textTheme.bodyLarge,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+
+                    ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        minimumSize: const Size(double.infinity, 52),
+                        backgroundColor: currentType == 'Income'
+                            ? const Color(0xFF059669)
+                            : const Color(0xFFDC2626),
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        elevation: 2,
+                      ),
+                      onPressed: () async {
+                        final amount = double.tryParse(amountController.text.trim());
+                        if (amount != null && amount > 0) {
+                          final data = {
+                            'amount': double.parse(amount.toStringAsFixed(0)),
+                            'category': selectedCategory,
+                            'note': noteController.text.trim(),
+                            'date': selectedDate.toIso8601String(),
+                          };
+
+                          if (record == null) {
+                            if (currentType == 'Income') {
+                              await SembastHelper.instance.addIncome(data);
+                            } else {
+                              await SembastHelper.instance.addExpense(data);
+                            }
                           } else {
-                            await SembastHelper.instance.addExpense(data);
+                            if (currentType == 'Income') {
+                              await SembastHelper.instance.updateIncome(record['id'], data);
+                            } else {
+                              await SembastHelper.instance.updateExpense(record['id'], data);
+                            }
                           }
-                        } else {
-                          if (currentType == 'Income') {
-                            await SembastHelper.instance.updateIncome(record['id'], data);
-                          } else {
-                            await SembastHelper.instance.updateExpense(record['id'], data);
-                          }
+
+                          if (!mounted) return;
+                          Navigator.pop(context);
+                          await _loadInitialData();
                         }
-
-                        if (!mounted) return;
-                        Navigator.pop(context);
-                        await _loadInitialData();
-                      }
-                    },
-                    child: Text(
-                      record == null ? 'Add $currentType' : 'Save Changes',
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                      },
+                      child: Text(
+                        record == null ? 'Add $currentType' : 'Save Changes',
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             );
           },
