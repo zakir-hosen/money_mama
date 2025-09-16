@@ -16,7 +16,7 @@ class _DashboardPageState extends State<DashboardPage> {
   String _selectedCurrencySymbol = '৳';
   String _selectedCurrencyCode = 'BDT';
   int _selectedMonth = DateTime.now().month;
-  int _selectedYear = DateTime.now().year;
+  int get _selectedYear => DateTime.now().year;
 
   List<Map<String, dynamic>> _expenses = [];
   List<Map<String, dynamic>> _incomes = [];
@@ -28,12 +28,15 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   Future<Map<String, dynamic>> _fetchAllData() async {
-    final currencyCode = await SembastHelper.instance.getSetting('currencyCode', defaultValue: 'BDT');
+    final currencyCode =
+    await SembastHelper.instance.getSetting('currencyCode', defaultValue: 'BDT');
     final currency = CurrencyService().findByCode(currencyCode);
 
     if (mounted && currency != null) {
-      _selectedCurrencyCode = currency.code;
-      _selectedCurrencySymbol = currency.symbol;
+      setState(() {
+        _selectedCurrencyCode = currency.code;
+        _selectedCurrencySymbol = currency.symbol;
+      });
     }
 
     final expenses = await SembastHelper.instance.getExpenses();
@@ -73,6 +76,7 @@ class _DashboardPageState extends State<DashboardPage> {
                   onTap: () {
                     setState(() {
                       _selectedMonth = month;
+                      _refreshData(); // Refresh data after month change
                     });
                     Navigator.of(context).pop();
                   },
@@ -99,7 +103,7 @@ class _DashboardPageState extends State<DashboardPage> {
     // 2. Aggregate data by category
     final Map<String, double> categorySums = {};
     for (var item in filtered) {
-      final category = item['category'] as String;
+      final category = item['category']?.toString() ?? 'Unknown';
       final amount = (item['amount'] as num).toDouble();
       categorySums.update(category, (value) => value + amount,
           ifAbsent: () => amount);
@@ -111,8 +115,8 @@ class _DashboardPageState extends State<DashboardPage> {
     }).toList();
 
     // 4. Sort in descending order by amount
-    aggregatedList.sort((a, b) =>
-        (b['amount'] as num).compareTo(a['amount'] as num));
+    aggregatedList.sort(
+            (a, b) => (b['amount'] as num).compareTo(a['amount'] as num));
 
     return aggregatedList.take(5).toList();
   }
@@ -340,7 +344,8 @@ class _DashboardPageState extends State<DashboardPage> {
     );
   }
 
-  Widget _buildSummaryCard(String title, double value, IconData icon, Color color) {
+  Widget _buildSummaryCard(
+      String title, double value, IconData icon, Color color) {
     final theme = Theme.of(context);
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
@@ -403,30 +408,6 @@ class _DashboardPageState extends State<DashboardPage> {
 
   @override
   Widget build(BuildContext context) {
-    final monthlyExpense = _expenses
-        .where((e) =>
-    DateTime.parse(e['date']).month == _selectedMonth &&
-        DateTime.parse(e['date']).year == _selectedYear)
-        .fold<double>(0, (prev, e) => prev + (e['amount'] as num).toDouble());
-
-    final monthlyIncome = _incomes
-        .where((e) =>
-    DateTime.parse(e['date']).month == _selectedMonth &&
-        DateTime.parse(e['date']).year == _selectedYear)
-        .fold<double>(0, (prev, e) => prev + (e['amount'] as num).toDouble());
-
-    final monthlySave = monthlyIncome - monthlyExpense;
-
-    final yearlyExpense = _expenses
-        .where((e) => DateTime.parse(e['date']).year == _selectedYear)
-        .fold<double>(0, (prev, e) => prev + (e['amount'] as num).toDouble());
-
-    final yearlyIncome = _incomes
-        .where((e) => DateTime.parse(e['date']).year == _selectedYear)
-        .fold<double>(0, (prev, e) => prev + (e['amount'] as num).toDouble());
-
-    final yearlySave = yearlyIncome - yearlyExpense;
-
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.background,
       appBar: AppBar(
@@ -444,6 +425,31 @@ class _DashboardPageState extends State<DashboardPage> {
             } else if (snapshot.hasError) {
               return Center(child: Text('Error: ${snapshot.error}'));
             } else {
+              // Data is ready, perform calculations and build UI
+              final monthlyExpense = _expenses
+                  .where((e) =>
+              DateTime.parse(e['date']).month == _selectedMonth &&
+                  DateTime.parse(e['date']).year == _selectedYear)
+                  .fold<double>(0, (prev, e) => prev + (e['amount'] as num).toDouble());
+
+              final monthlyIncome = _incomes
+                  .where((e) =>
+              DateTime.parse(e['date']).month == _selectedMonth &&
+                  DateTime.parse(e['date']).year == _selectedYear)
+                  .fold<double>(0, (prev, e) => prev + (e['amount'] as num).toDouble());
+
+              final monthlySave = monthlyIncome - monthlyExpense;
+
+              final yearlyExpense = _expenses
+                  .where((e) => DateTime.parse(e['date']).year == _selectedYear)
+                  .fold<double>(0, (prev, e) => prev + (e['amount'] as num).toDouble());
+
+              final yearlyIncome = _incomes
+                  .where((e) => DateTime.parse(e['date']).year == _selectedYear)
+                  .fold<double>(0, (prev, e) => prev + (e['amount'] as num).toDouble());
+
+              final yearlySave = yearlyIncome - yearlyExpense;
+
               return ListView(
                 children: [
                   _buildMonthlyTopList(),
@@ -487,7 +493,9 @@ class _DashboardPageState extends State<DashboardPage> {
                     'Savings',
                     monthlySave,
                     Icons.savings_outlined,
-                    monthlySave >= 0 ? const Color(0xFF059669) : const Color(0xFFDC2626),
+                    monthlySave >= 0
+                        ? const Color(0xFF059669)
+                        : const Color(0xFFDC2626),
                   ),
                   const SizedBox(height: 16),
 
@@ -518,7 +526,9 @@ class _DashboardPageState extends State<DashboardPage> {
                     'Total Savings',
                     yearlySave,
                     Icons.savings_outlined,
-                    yearlySave >= 0 ? const Color(0xFF059669) : const Color(0xFFDC2626),
+                    yearlySave >= 0
+                        ? const Color(0xFF059669)
+                        : const Color(0xFFDC2626),
                   ),
                   const SizedBox(height: 100),
                 ],
