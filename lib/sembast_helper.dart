@@ -1,10 +1,14 @@
-// sembast_helper.dart
 import 'dart:async';
+import 'dart:convert'; // Required for JSON encoding/decoding
+import 'dart:io'; // Required for File access
 import 'package:sembast/sembast.dart';
 import 'package:sembast_sqflite/sembast_sqflite.dart';
 import 'package:sqflite/sqflite.dart' as sqflite;
 import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart';
+
+// CORRECT IMPORT for Google Drive Service (contains GoogleDriveService class)
+import 'google_drive_api_service.dart';
 
 class SembastHelper {
   // Singleton pattern for a single instance of the helper
@@ -20,6 +24,13 @@ class SembastHelper {
   // Database
   final DatabaseFactory _dbFactory = getDatabaseFactorySqflite(sqflite.databaseFactory);
   Database? _db;
+
+  // GOOGLE DRIVE INTEGRATION
+  final GoogleDriveService _driveService = GoogleDriveService.instance;
+  final String _backupFileName = 'my_expense_backup.json'; // Name of the backup file on Drive
+
+  // LOCAL FILE INTEGRATION (NEW)
+  final String _localBackupFileName = 'money_mama_local_backup.json';
 
   // Default categories (only inserted on first run)
   final List<Map<String, dynamic>> _defaultCategories = [
@@ -59,6 +70,13 @@ class SembastHelper {
     }
     return _db!;
   }
+
+  // Gets a reference to the local backup file path (NEW)
+  Future<File> get _localFile async {
+    final dir = await getApplicationDocumentsDirectory();
+    return File(join(dir.path, _localBackupFileName));
+  }
+
 
   // ====================
   // Expense Methods
@@ -275,5 +293,192 @@ class SembastHelper {
     await _incomeStore.delete(db);
     await _categoryStore.delete(db);
     await _settingsStore.delete(db);
+    await _recalculateTotals(); // Reset totals to 0.0
+  }
+
+  // ====================
+  // Backup & Restore Core Logic
+  // ====================
+
+  /// Exports all data from the database into a single map.
+  Future<Map<String, dynamic>> exportDatabase() async {
+    final db = await database;
+    final expenses = await _expenseStore.find(db);
+    final incomes = await _incomeStore.find(db);
+    final categories = await _categoryStore.find(db);
+    final settings = await _settingsStore.find(db);
+
+    return {
+      'expenses': expenses.map((e) => {...e.value, 'id': e.key}).toList(),
+      'incomes': incomes.map((e) => {...e.value, 'id': e.key}).toList(),
+      'categories': categories.map((e) => {...e.value, 'id': e.key}).toList(),
+      'settings': settings.map((e) => {...e.value, 'id': e.key}).toList(),
+    };
+  }
+
+  /// Imports data from a map into the database, overwriting existing records.
+  Future<void> importDatabase(Map<String, dynamic> data) async {
+    final db = await database;
+
+    await db.transaction((txn) async {
+      // Clear all stores before restoring
+      await _expenseStore.delete(txn);
+      await _incomeStore.delete(txn);
+      await _categoryStore.delete(txn);
+      await _settingsStore.delete(txn);
+
+      // Restore expenses
+      final List<Map<String, dynamic>> expenses = (data['expenses'] as List).cast<Map<String, dynamic>>();
+      for (var record in expenses) {
+        final key = record['id'] as int;
+        record.remove('id'); // ID is the key in sembast
+        await _expenseStore.record(key).put(txn, record);
+      }
+
+      // Restore incomes
+      final List<Map<String, dynamic>> incomes = (data['incomes'] as List).cast<Map<String, dynamic>>();
+      for (var record in incomes) {
+        final key = record['id'] as int;
+        record.remove('id');
+        await _incomeStore.record(key).put(txn, record);
+      }
+
+      // Restore categories
+      final List<Map<String, dynamic>> categories = (data['categories'] as List).cast<Map<String, dynamic>>();
+      for (var record in categories) {
+        final key = record['id'] as String;
+        record.remove('id');
+        await _categoryStore.record(key).put(txn, record);
+      }
+
+      // Restore settings
+      final List<Map<String, dynamic>> settings = (data['settings'] as List).cast<Map<String, dynamic>>();
+      for (var record in settings) {
+        final key = record['id'] as String;
+        record.remove('id');
+        await _settingsStore.record(key).put(txn, record);
+      }
+    });
+    // Recalculate totals after import to ensure they are correct
+    await _recalculateTotals();
+  }
+
+  /// Recalculates total income and expense after a data import or clear.
+  Future<void> _recalculateTotals() async {
+    final db = await database;
+    final allExpenses = await _expenseStore.find(db);
+    final allIncomes = await _incomeStore.find(db);
+
+    final totalExpense = allExpenses.fold<double>(
+        0, (prev, record) => prev + (record.value['amount'] as num).toDouble());
+    final totalIncome = allIncomes.fold<double>(
+        0, (prev, record) => prev + (record.value['amount'] as num).toDouble());
+
+    await saveSetting('totalExpense', totalExpense);
+    await saveSetting('totalIncome', totalIncome);
+  }
+
+  // ====================
+  // Local File Integration (NEW)
+  // ====================
+
+  /// Backs up database to a local file in the app's documents directory.
+  Future<String?> backupToLocalFile() async {
+    try {
+      // 1. Export data and serialize to JSON string
+      final data = await exportDatabase();
+      final jsonContent = json.encode(data);
+
+      // 2. Write the JSON string to the local file
+      final file = await _localFile;
+      await file.writeAsString(jsonContent);
+
+      return file.path;
+    } catch (e) {
+      print('Error during local backup: $e');
+      return null;
+    }
+  }
+
+  /// Restores database from a local file in the app's documents directory.
+  Future<bool> restoreFromLocalFile() async {
+    try {
+      final file = await _localFile;
+      if (!await file.exists()) {
+        print('Local backup file not found at expected location.');
+        return false;
+      }
+
+      // 1. Read file content
+      final jsonContent = await file.readAsString();
+
+      // 2. Deserialize JSON
+      final Map<String, dynamic> data = json.decode(jsonContent) as Map<String, dynamic>;
+
+      // 3. Import data into database
+      await importDatabase(data);
+
+      return true;
+    } on FormatException catch (e) {
+      print('Error parsing local backup JSON: $e');
+      return false;
+    } catch (e) {
+      print('Error during local restore: $e');
+      return false;
+    }
+  }
+
+
+  // ====================
+  // Google Drive Integration
+  // ====================
+
+  /// Performs a full backup of the local database to Google Drive AppData folder.
+  Future<bool> backupToGoogleDrive({required bool isScheduled}) async {
+    try {
+      // Step 1: Export all current data to a Map
+      final data = await exportDatabase();
+
+      // Step 2: Convert the Map to a JSON string
+      final jsonContent = json.encode(data);
+
+      // Step 3: Upload the JSON string using the GoogleDriveService
+      final success = await _driveService.uploadBackup(
+        _backupFileName,
+        jsonContent,
+      );
+
+      return success;
+    } catch (e) {
+      print('Error backing up to Google Drive: $e');
+      return false;
+    }
+  }
+
+  /// Performs a full restore of the local database from Google Drive AppData folder.
+  Future<bool> restoreFromGoogleDrive() async {
+    try {
+      // Step 1: Download the backup file content (JSON string) from the AppData folder
+      final jsonContent = await _driveService.downloadBackup(_backupFileName);
+
+      if (jsonContent == null) {
+        print('No backup file found on Google Drive.');
+        return false;
+      }
+
+      // Step 2: Parse the JSON string back into a Map
+      final Map<String, dynamic> data = json.decode(jsonContent) as Map<String, dynamic>;
+
+      // Step 3: Clear existing local data and import the new data
+      await importDatabase(data);
+
+      return true;
+    } on FormatException catch (e) {
+      print('Error parsing backup JSON: $e');
+      return false;
+    } catch (e) {
+      print('Error restoring from Google Drive: $e');
+      return false;
+    }
   }
 }

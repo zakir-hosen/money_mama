@@ -1,13 +1,9 @@
-// backup_restore_page.dart
-import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:file_picker/file_picker.dart';
-import 'package:flutter/services.dart';
-import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
-import 'package:url_launcher/url_launcher.dart';
-import 'package:external_path/external_path.dart'; // Import for downloads folder
+
 import 'sembast_helper.dart';
+import 'google_drive_api_service.dart';
+import 'scheduled_backup_service.dart'; // Import for scheduling logic
+import 'dart:io'; // Import for File operations
 
 class BackupRestorePage extends StatefulWidget {
   const BackupRestorePage({super.key});
@@ -16,212 +12,416 @@ class BackupRestorePage extends StatefulWidget {
   State<BackupRestorePage> createState() => _BackupRestorePageState();
 }
 
+
 class _BackupRestorePageState extends State<BackupRestorePage> {
-  String? _exportFilePath;
-  bool _isExporting = false;
-  bool _isImporting = false;
+  // Use the SembastHelper singleton instance
+  final SembastHelper _sembastHelper = SembastHelper.instance;
+  final GoogleDriveService _driveService = GoogleDriveService.instance;
 
-  /// Exports the database to the user's Downloads folder.
-  Future<void> _exportData() async {
-    setState(() {
-      _isExporting = true;
-      _exportFilePath = null; // Clear previous path
-    });
+  bool _isBackingUp = false;
+  bool _isRestoring = false;
+  bool _isLocalBackingUp = false; // New state for local backup
+  bool _isLocalRestoring = false; // New state for local restore
 
-    // Get the Downloads directory path
-    String? downloadsPath;
-    try {
-      downloadsPath = await ExternalPath.getExternalStoragePublicDirectory(
-          ExternalPath.DIRECTORY_DOWNLOADS);
-    } catch (e) {
-      // Fallback to app's documents directory if downloads path fails
-      final directory = await getApplicationDocumentsDirectory();
-      downloadsPath = directory.path;
-      print('Could not get Downloads directory, using application documents: $e');
-    }
+  // New state variables for scheduling
+  bool _isScheduleEnabled = false;
+  String _scheduleFrequency = 'Weekly'; // Default frequency
 
-    if (downloadsPath == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not determine backup location.')),
-      );
-      setState(() {
-        _isExporting = false;
-      });
-      return;
-    }
+  // Options for the dropdown
+  final List<String> _frequencies = ['Daily', 'Weekly', 'Monthly'];
 
-    final path = await SembastHelper.instance.exportDatabaseToFile(); // Uses the new method
+  @override
+  void initState() {
+    super.initState();
+    _loadSettings();
+  }
 
-    if (path != null) {
-      // Move the exported file to the Downloads directory
-      try {
-        final fileName = p.basename(path);
-        final destinationPath = p.join(downloadsPath, fileName);
-        final exportedFile = File(path);
-        await exportedFile.rename(destinationPath); // Move the file
-
-        setState(() {
-          _exportFilePath = destinationPath; // Update path to the new location
-        });
-
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Backup saved to Downloads: $_exportFilePath')),
-        );
-      } catch (e) {
-        print('Error moving backup to Downloads folder: $e');
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Backup created, but could not move to Downloads: $e')),
-        );
-        // Keep the original path if move fails
-        setState(() {
-          _exportFilePath = path;
-        });
-      }
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Failed to export data.')),
-      );
-    }
+  Future<void> _loadSettings() async {
+    // Load schedule settings from Sembast
+    final isEnabled = await _sembastHelper.getSetting(
+      'scheduledBackupEnabled',
+      defaultValue: 'false',
+    ) == 'true';
+    final frequency = await _sembastHelper.getSetting(
+      'scheduledBackupFrequency',
+      defaultValue: 'Weekly',
+    );
 
     setState(() {
-      _isExporting = false;
+      _isScheduleEnabled = isEnabled;
+      _scheduleFrequency = frequency;
     });
   }
 
-  /// Imports data from a selected file.
-  Future<void> _importData() async {
+  void _showSnackBar(String message, {bool isError = false}) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: isError ? Colors.red : Colors.green,
+        duration: const Duration(seconds: 3),
+      ),
+    );
+  }
+
+  /// Initiates the backup process using the SembastHelper method.
+  Future<void> _backupDataToDrive() async {
+    if (_isBackingUp) return;
+
+    setState(() {
+      _isBackingUp = true;
+    });
+
     try {
-      FilePickerResult? result = await FilePicker.platform.pickFiles(
-        type: FileType.custom,
-        allowedExtensions: ['jsonl'], // Sembast JSON Lines format
-        dialogTitle: 'Select a backup file',
-      );
+      // Explicitly pass isScheduled: false for manual backup.
+      final success = await _sembastHelper.backupToGoogleDrive(isScheduled: false);
 
-      if (result != null && result.files.single.path != null) {
-        setState(() {
-          _isImporting = true;
-        });
-
-        final importPath = result.files.single.path!;
-        final success = await SembastHelper.instance.importDatabaseFromFile(importPath); // Uses the new method
-
-        setState(() {
-          _isImporting = false;
-        });
-
-        if (success) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Data restored successfully!')),
-          );
-          // Optionally, navigate back or refresh the UI
-          // Navigator.pop(context);
-        } else {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Failed to import data. Ensure the file is a valid Sembast backup.')),
-          );
-        }
+      if (success) {
+        _showSnackBar('Backup to Google Drive successful!');
+      } else {
+        // Updated message to guide the user specifically toward permission granting
+        _showSnackBar('Backup failed. You must grant the app permission to access Google Drive App Data.', isError: true);
       }
-    } on PlatformException catch (e) {
-      setState(() {
-        _isImporting = false;
-      });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Permission error: ${e.message}')),
-      );
     } catch (e) {
-      setState(() {
-        _isImporting = false;
-      });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error picking file: $e')),
-      );
+      _showSnackBar('An unexpected error occurred during backup: ${e.toString()}', isError: true);
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isBackingUp = false;
+        });
+      }
     }
   }
 
-  /// Helper to open the file location.
-  Future<void> _openFileLocation(String filePath) async {
-    final uri = Uri.file(filePath);
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(uri);
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not open file location: $filePath')),
-      );
+  /// Initiates the restore process using the SembastHelper method.
+  Future<void> _restoreDataFromDrive() async {
+    if (_isRestoring) return;
+
+    setState(() {
+      _isRestoring = true;
+    });
+
+    try {
+      final success = await _sembastHelper.restoreFromGoogleDrive();
+
+      if (success) {
+        _showSnackBar('Restore from Google Drive successful! Restart app to fully reflect changes.');
+      } else {
+        _showSnackBar('Restore failed. Could not load backup data.', isError: true);
+      }
+    } catch (e) {
+      _showSnackBar('An unexpected error occurred during restore: ${e.toString()}', isError: true);
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isRestoring = false;
+        });
+      }
     }
   }
+
+  /// Signs the user out of Google Drive service.
+  Future<void> _signOutGoogleDrive() async {
+    try {
+      await _driveService.signOut();
+      _showSnackBar('Successfully signed out of Google Drive service.');
+      // After sign out, we should disable scheduled backup
+      if (_isScheduleEnabled) {
+        _toggleSchedule(false);
+      }
+    } catch (e) {
+      _showSnackBar('Error signing out: ${e.toString()}', isError: true);
+    }
+  }
+
+  // --- NEW LOCAL BACKUP LOGIC ---
+  Future<void> _backupDataToLocal() async {
+    if (_isLocalBackingUp) return;
+    setState(() => _isLocalBackingUp = true);
+
+    try {
+      final filePath = await _sembastHelper.backupToLocalFile();
+      if (filePath != null) {
+        _showSnackBar('Backup saved to: $filePath');
+      } else {
+        _showSnackBar('Local backup failed.', isError: true);
+      }
+    } catch (e) {
+      _showSnackBar('An unexpected error occurred: ${e.toString()}', isError: true);
+    } finally {
+      if (mounted) {
+        setState(() => _isLocalBackingUp = false);
+      }
+    }
+  }
+
+  Future<void> _restoreDataFromLocal() async {
+    if (_isLocalRestoring) return;
+
+    // In a real app, you would prompt a file picker here.
+    // For this example, we assume the user is trying to restore from the
+    // default location where we saved the backup.
+
+    setState(() => _isLocalRestoring = true);
+
+    try {
+      final success = await _sembastHelper.restoreFromLocalFile();
+      if (success) {
+        _showSnackBar('Restore successful from local file! Restart app.');
+      } else {
+        _showSnackBar('Local restore failed. Backup file not found.', isError: true);
+      }
+    } catch (e) {
+      _showSnackBar('An unexpected error occurred: ${e.toString()}', isError: true);
+    } finally {
+      if (mounted) {
+        setState(() => _isLocalRestoring = false);
+      }
+    }
+  }
+
+  /// Toggles the scheduled backup setting and registers/cancels the Workmanager task.
+  void _toggleSchedule(bool isEnabled) async {
+    setState(() {
+      _isScheduleEnabled = isEnabled;
+    });
+
+    await _sembastHelper.saveSetting('scheduledBackupEnabled', isEnabled.toString());
+
+    // Register or cancel the background task using the dedicated service
+    await ScheduledBackupService.updateSchedule(isEnabled, _scheduleFrequency);
+
+    _showSnackBar(isEnabled ? 'Scheduled backup enabled.' : 'Scheduled backup disabled.');
+  }
+
+  /// Updates the backup frequency and re-registers the Workmanager task.
+  void _changeFrequency(String? newFrequency) async {
+    if (newFrequency == null || newFrequency == _scheduleFrequency) return;
+
+    setState(() {
+      _scheduleFrequency = newFrequency;
+    });
+
+    await _sembastHelper.saveSetting('scheduledBackupFrequency', newFrequency);
+
+    // If scheduling is active, update the registration
+    if (_isScheduleEnabled) {
+      await ScheduledBackupService.updateSchedule(true, newFrequency);
+    }
+
+    _showSnackBar('Backup frequency set to $newFrequency.');
+  }
+
 
   @override
   Widget build(BuildContext context) {
+    // Disable all buttons if any operation is running
+    final isBusy = _isBackingUp || _isRestoring || _isLocalBackingUp || _isLocalRestoring;
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Backup & Restore'),
+        centerTitle: true,
       ),
-      body: Padding(
+      body: ListView( // Changed Column to ListView for scrollability
         padding: const EdgeInsets.all(16.0),
-        child: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: <Widget>[
-              // --- Backup Section ---
-              ElevatedButton.icon(
-                icon: const Icon(Icons.backup_outlined),
-                label: const Text('Export Data'),
-                onPressed: _isExporting ? null : _exportData,
-                style: ElevatedButton.styleFrom(
-                  minimumSize: const Size(250, 50),
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
-                ),
+        children: [
+          // CARD 1: Manual Drive Backup
+          Card(
+            elevation: 4,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            child: Padding(
+              padding: const EdgeInsets.all(16.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text(
+                    'Backup to Google Drive',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Requires Google Cloud configuration (SHA-1 key) to work.',
+                    style: TextStyle(fontSize: 14, color: Colors.redAccent),
+                  ),
+                  const SizedBox(height: 16),
+                  ElevatedButton.icon(
+                    icon: _isBackingUp
+                        ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                    )
+                        : const Icon(Icons.cloud_upload),
+                    label: Text(_isBackingUp ? 'Backing Up...' : 'Backup to Drive'),
+                    onPressed: isBusy ? null : _backupDataToDrive,
+                    style: ElevatedButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      backgroundColor: Colors.blue,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  ElevatedButton.icon(
+                    icon: _isRestoring
+                        ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                    )
+                        : const Icon(Icons.cloud_download),
+                    label: Text(_isRestoring ? 'Restoring...' : 'Restore from Drive'),
+                    onPressed: isBusy ? null : _restoreDataFromDrive,
+                    style: ElevatedButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      backgroundColor: Colors.blue.shade300,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  ElevatedButton.icon(
+                    icon: const Icon(Icons.logout),
+                    label: const Text('Sign Out of Google Drive'),
+                    onPressed: isBusy ? null : _signOutGoogleDrive,
+                    style: ElevatedButton.styleFrom(
+                      foregroundColor: Colors.red,
+                      backgroundColor: Colors.white,
+                      side: const BorderSide(color: Colors.red),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                    ),
+                  ),
+                ],
               ),
-              if (_isExporting)
-                Padding(
-                  padding: const EdgeInsets.only(top: 16.0),
-                  child: Text('Exporting...', style: TextStyle(color: Theme.of(context).primaryColor)),
-                ),
-              if (_exportFilePath != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 16.0),
-                  child: Column(
+            ),
+          ),
+
+          const SizedBox(height: 24),
+
+          // CARD 2: Local File Backup/Restore (New Section)
+          Card(
+            elevation: 4,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            child: Padding(
+              padding: const EdgeInsets.all(16.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text(
+                    'Local File Backup',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.teal),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Saves data to a file on your device (no Google Cloud needed).',
+                    style: TextStyle(fontSize: 14, color: Colors.grey),
+                  ),
+                  const SizedBox(height: 16),
+                  ElevatedButton.icon(
+                    icon: _isLocalBackingUp
+                        ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                    )
+                        : const Icon(Icons.save),
+                    label: Text(_isLocalBackingUp ? 'Saving Locally...' : 'Backup to Local File'),
+                    onPressed: isBusy ? null : _backupDataToLocal,
+                    style: ElevatedButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      backgroundColor: Colors.teal,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  ElevatedButton.icon(
+                    icon: _isLocalRestoring
+                        ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                    )
+                        : const Icon(Icons.folder_open),
+                    label: Text(_isLocalRestoring ? 'Loading Local Data...' : 'Restore from Local File'),
+                    onPressed: isBusy ? null : _restoreDataFromLocal,
+                    style: ElevatedButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      backgroundColor: Colors.teal.shade300,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 24),
+
+          // CARD 3: Scheduled Backup Settings (Drive only, scheduling local is more complex)
+          Card(
+            elevation: 4,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            child: Padding(
+              padding: const EdgeInsets.all(16.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Icon(Icons.folder_open_outlined, size: 40),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Backup created:',
-                        style: Theme.of(context).textTheme.titleMedium,
+                      const Text(
+                        'Scheduled Drive Backup',
+                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                       ),
-                      const SizedBox(height: 8),
-                      Text(
-                        _exportFilePath!,
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                      TextButton(
-                        onPressed: () => _openFileLocation(_exportFilePath!),
-                        child: const Text('Open in File Manager'),
+                      Switch(
+                        value: _isScheduleEnabled,
+                        onChanged: (val) => isBusy ? null : _toggleSchedule(val),
+                        activeColor: Colors.blue,
                       ),
                     ],
                   ),
-                ),
-              const SizedBox(height: 40),
-
-              // --- Restore Section ---
-              ElevatedButton.icon(
-                icon: const Icon(Icons.restore_page),
-                label: const Text('Import Data'),
-                onPressed: _isImporting ? null : _importData,
-                style: ElevatedButton.styleFrom(
-                  minimumSize: const Size(250, 50),
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
-                  backgroundColor: Colors.orange.shade700, // Different color for restore
-                ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Automatically backup your data to Google Drive in the background (requires Drive setup).',
+                    style: TextStyle(fontSize: 14, color: Colors.grey),
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      const Text(
+                        'Frequency:',
+                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: DropdownButtonFormField<String>(
+                          value: _isScheduleEnabled ? _scheduleFrequency : null,
+                          isExpanded: true,
+                          decoration: InputDecoration(
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 0),
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                          ),
+                          items: _frequencies.map((String value) {
+                            return DropdownMenuItem<String>(
+                              value: value,
+                              child: Text(value),
+                            );
+                          }).toList(),
+                          // Disable dropdown if schedule is off or another process is running
+                          onChanged: _isScheduleEnabled && !isBusy ? _changeFrequency : null,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
-              if (_isImporting)
-                Padding(
-                  padding: const EdgeInsets.only(top: 16.0),
-                  child: Text('Importing...', style: TextStyle(color: Colors.orange.shade700)),
-                ),
-            ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }

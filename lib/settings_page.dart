@@ -3,6 +3,7 @@ import 'package:currency_picker/currency_picker.dart';
 import 'sembast_helper.dart';
 import 'category_page.dart';
 import 'theme_page.dart';
+import 'backup_restore_page.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -49,6 +50,13 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
+  void _navigateToBackupRestorePage() {
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (context) => const BackupRestorePage()),
+    );
+  }
+
+
   Future<void> _showCurrencyPicker() async {
     showCurrencyPicker(
       context: context,
@@ -92,6 +100,13 @@ class _SettingsPageState extends State<SettingsPage> {
                 onPressed: _showCurrencyPicker,
                 child: Text(_selectedCurrencyCode),
               ),
+            ),
+          ),
+          Card(
+            child: ListTile(
+              title: const Text('Backup & Restore'),
+              trailing: const Icon(Icons.arrow_forward_ios),
+              onTap: _navigateToBackupRestorePage,
             ),
           ),
         ],
