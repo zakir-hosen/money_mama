@@ -144,25 +144,22 @@ class _CategoryPageState extends State<CategoryPage> {
     final item = reorderedList.removeAt(oldIndex);
     reorderedList.insert(newIndex, item);
 
-    // Update the 'order' field for the reordered items
     for (int i = 0; i < reorderedList.length; i++) {
       reorderedList[i]['order'] = i;
     }
 
-    // Prepare a list of all categories to update the full order
-    final fullList = List<Map<String, dynamic>>.from(_allCategories);
-    final List<Map<String, dynamic>> toUpdate = [];
+    // Show the new order straight away so the row doesn't jump back while saving.
+    setState(() {
+      _allCategories = [
+        ..._allCategories.where((c) => c['type'] != _selectedType),
+        ...reorderedList,
+      ];
+    });
 
-    for (var cat in fullList) {
-      if (cat['type'] == _selectedType) {
-        // Find the matching reordered item to get the new order
-        final reorderedCat = reorderedList.firstWhere((r) => r['id'] == cat['id']);
-        toUpdate.add({'id': cat['id'], 'order': reorderedCat['order']});
-      }
-    }
-
-    await _sembastHelper.updateCategoryOrders(toUpdate);
-    _loadCategories();
+    // updateCategoryOrders saves each category's position in this list,
+    // so it must be given the categories in their new order.
+    await _sembastHelper.updateCategoryOrders(reorderedList);
+    await _loadCategories();
   }
 
   @override
@@ -208,11 +205,19 @@ class _CategoryPageState extends State<CategoryPage> {
                 ? Center(child: Text('No categories found', style: theme.textTheme.bodyLarge)) // Use theme's text style
                 : ReorderableListView(
               onReorder: _onReorder,
+              // Drag from the handle right away; the default on phones needs a long press.
+              buildDefaultDragHandles: false,
               children: [
-                for (final cat in filtered)
+                for (final (index, cat) in filtered.indexed)
                   ListTile(
                     key: ValueKey(cat['id']),
-                    leading: Icon(Icons.drag_handle, color: theme.iconTheme.color), // Use theme's icon color
+                    leading: ReorderableDragStartListener(
+                      index: index,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Icon(Icons.drag_handle, color: theme.iconTheme.color),
+                      ),
+                    ),
                     title: Text(cat['name'], style: theme.textTheme.titleMedium), // Use theme's title text style
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
