@@ -33,7 +33,7 @@ class _PlanPageState extends State<PlanPage> {
   }
 
   Future<void> _loadCurrency() async {
-    final currencyCode = await SembastHelper.instance.getSetting('currencyCode', defaultValue: 'BDT');
+    final currencyCode = await SembastHelper.instance.getCurrencyCode();
     final currency = CurrencyService().findByCode(currencyCode);
     if (mounted && currency != null) {
       setState(() {

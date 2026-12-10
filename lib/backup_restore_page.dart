@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import 'main.dart' show themeNotifier;
 import 'sembast_helper.dart';
+import 'theme_manager.dart' show moneyMamaThemeKey;
 import 'dart:typed_data'; // NEW: Required for Uint8List (raw file bytes)
 import 'package:file_picker/file_picker.dart'; // NEW: For showing platform dialogs
 
@@ -36,6 +38,41 @@ class _BackupRestorePageState extends State<BackupRestorePage> {
     );
   }
 
+  /// Asks before a restore, which replaces every record, category, budget
+  /// and setting on this phone with the contents of the backup.
+  Future<bool> _confirmRestore() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Replace all data?'),
+        content: const Text(
+          'Restoring replaces all records, categories, budgets and settings on this phone '
+          'with the backup. Anything added since the backup was made will be lost.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.error),
+            child: const Text('Replace data'),
+          ),
+        ],
+      ),
+    );
+    return confirmed == true;
+  }
+
+  /// After a restore, apply the restored theme straight away.
+  Future<void> _applyRestoredSettings() async {
+    themeNotifier.value = await _sembastHelper.getSetting(
+      'theme',
+      defaultValue: moneyMamaThemeKey,
+    );
+  }
+
   // ===========================================================================
   // Automatic Local (App-Managed) Backup Methods
   // ===========================================================================
@@ -64,12 +101,14 @@ class _BackupRestorePageState extends State<BackupRestorePage> {
   /// Restores from the fixed, app-managed local location.
   Future<void> _restoreDataFromAutoLocal() async {
     if (_isAutoLocalRestoring) return;
+    if (!await _confirmRestore()) return;
     setState(() => _isAutoLocalRestoring = true);
 
     try {
       final success = await _sembastHelper.restoreFromLocalFile();
       if (success) {
-        _showSnackBar('Restore successful from automatic local file! Restart app.');
+        await _applyRestoredSettings();
+        _showSnackBar('Data restored from the automatic local backup.');
       } else {
         _showSnackBar('Automatic local restore failed. Backup file not found.', isError: true);
       }
@@ -128,6 +167,7 @@ class _BackupRestorePageState extends State<BackupRestorePage> {
   /// Handles the 'Restore From' functionality using the platform file picker.
   Future<void> _importDataFromUserChosenFile() async {
     if (_isImportingSpecific) return;
+    if (!await _confirmRestore()) return;
     setState(() => _isImportingSpecific = true);
 
     try {
@@ -150,7 +190,8 @@ class _BackupRestorePageState extends State<BackupRestorePage> {
       final success = await _sembastHelper.importFromSpecificFile(filePath);
 
       if (success) {
-        _showSnackBar('Restore from user-chosen file successful! Restart app.');
+        await _applyRestoredSettings();
+        _showSnackBar('Data restored from the chosen file.');
       } else {
         _showSnackBar('Restore from file failed. Check file format.', isError: true);
       }

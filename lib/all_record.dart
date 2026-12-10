@@ -58,7 +58,7 @@ class _AllRecordPageState extends State<AllRecordPage> {
   }
 
   Future<void> _loadCurrency() async {
-    final currencyCode = await SembastHelper.instance.getSetting('currencyCode', defaultValue: 'BDT');
+    final currencyCode = await SembastHelper.instance.getCurrencyCode();
     final currency = CurrencyService().findByCode(currencyCode);
     if (mounted && currency != null) {
       setState(() {
@@ -93,7 +93,10 @@ class _AllRecordPageState extends State<AllRecordPage> {
 
     String currentType = type ?? 'Expense';
     String? selectedCategory = record?['category'];
-    final amountController = TextEditingController(text: record?['amount']?.toStringAsFixed(0) ?? '');
+    final amountController = TextEditingController(
+      text: record == null ? '' : _amountForEditing((record['amount'] as num).toDouble()),
+    );
+    String? amountError;
     DateTime selectedDate = record != null ? DateTime.parse(record['date']) : DateTime.now();
     String? note = record?['note'] ?? '';
     final noteController = TextEditingController(text: note);
@@ -215,9 +218,13 @@ class _AllRecordPageState extends State<AllRecordPage> {
                     TextField(
                       controller: amountController,
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      onChanged: (_) {
+                        if (amountError != null) setSheetState(() => amountError = null);
+                      },
                       decoration: InputDecoration(
                         labelText: 'Amount',
                         prefixText: _selectedCurrencySymbol,
+                        errorText: amountError,
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
@@ -285,33 +292,47 @@ class _AllRecordPageState extends State<AllRecordPage> {
                         elevation: 2,
                       ),
                       onPressed: () async {
-                        final amount = double.tryParse(amountController.text.trim());
-                        if (amount != null && amount > 0) {
-                          final data = {
-                            'amount': double.parse(amount.toStringAsFixed(0)),
-                            'category': selectedCategory,
-                            'note': noteController.text.trim(),
-                            'date': selectedDate.toIso8601String(),
-                          };
-
-                          if (record == null) {
-                            if (currentType == 'Income') {
-                              await SembastHelper.instance.addIncome(data);
-                            } else {
-                              await SembastHelper.instance.addExpense(data);
-                            }
-                          } else {
-                            if (currentType == 'Income') {
-                              await SembastHelper.instance.updateIncome(record['id'], data);
-                            } else {
-                              await SembastHelper.instance.updateExpense(record['id'], data);
-                            }
-                          }
-
-                          if (!mounted) return;
-                          Navigator.pop(context);
-                          await _loadInitialData();
+                        // Accept "1,250.50" as well as "1250.50".
+                        final amount = double.tryParse(
+                            amountController.text.trim().replaceAll(',', ''));
+                        if (amount == null || amount <= 0) {
+                          setSheetState(() => amountError = 'Enter an amount greater than 0');
+                          return;
                         }
+
+                        final data = {
+                          // Keep paisa: store to 2 decimal places, not whole taka.
+                          'amount': double.parse(amount.toStringAsFixed(2)),
+                          'category': selectedCategory,
+                          'note': noteController.text.trim(),
+                          'date': selectedDate.toIso8601String(),
+                        };
+
+                        if (record == null) {
+                          if (currentType == 'Income') {
+                            await SembastHelper.instance.addIncome(data);
+                          } else {
+                            await SembastHelper.instance.addExpense(data);
+                          }
+                        } else if (record['type'] == currentType) {
+                          if (currentType == 'Income') {
+                            await SembastHelper.instance.updateIncome(record['id'], data);
+                          } else {
+                            await SembastHelper.instance.updateExpense(record['id'], data);
+                          }
+                        } else {
+                          // Incomes and expenses live in separate stores with their
+                          // own ids, so a type change moves the record across.
+                          await SembastHelper.instance.moveRecord(
+                            id: record['id'] as int,
+                            fromType: record['type'] as String,
+                            data: data,
+                          );
+                        }
+
+                        if (!mounted) return;
+                        Navigator.pop(context);
+                        await _loadInitialData();
                       },
                       child: Text(
                         record == null ? 'Add $currentType' : 'Save Changes',
@@ -326,6 +347,12 @@ class _AllRecordPageState extends State<AllRecordPage> {
         );
       },
     );
+  }
+
+  /// Amount as typed into the edit form: "1250" or "12.75", no trailing ".00".
+  String _amountForEditing(double amount) {
+    if (amount == amount.roundToDouble()) return amount.toStringAsFixed(0);
+    return amount.toStringAsFixed(2).replaceFirst(RegExp(r'0$'), '');
   }
 
   Widget _buildTypeButton(String title, String currentType, Function(String) onSelected) {

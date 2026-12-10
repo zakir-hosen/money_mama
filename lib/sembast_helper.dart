@@ -155,6 +155,27 @@ class SembastHelper {
     await _incomeStore.record(key).delete(db);
   }
 
+  /// Moves a record between the income and expense stores when its type is
+  /// changed while editing. The two stores number their records separately,
+  /// so the record is deleted from one and added to the other in a single
+  /// transaction; updating "the same id" in the other store would either do
+  /// nothing or overwrite an unrelated record.
+  Future<int> moveRecord({
+    required int id,
+    required String fromType,
+    required Map<String, dynamic> data,
+  }) async {
+    final db = await database;
+    final from = fromType == 'Income' ? _incomeStore : _expenseStore;
+    final to = fromType == 'Income' ? _expenseStore : _incomeStore;
+    final newKey = await db.transaction((txn) async {
+      await from.record(id).delete(txn);
+      return await to.add(txn, data);
+    });
+    await _recalculateTotals();
+    return newKey;
+  }
+
   // ====================
   // Category Methods
   // ====================
@@ -176,11 +197,49 @@ class SembastHelper {
       data['order'] = newOrder;
     }
 
-    // Use the category name as the key. Sembast requires a string key for this store.
-    final String key = data['name'] as String;
-
-    // Use 'put' instead of 'add' to save the record with the explicit string key
+    // Give every new category its own key. Keying by name made an Income and
+    // an Expense category with the same name overwrite each other. Categories
+    // created by older builds keep their name keys, which is fine.
+    final String key = '${data['type']}_${DateTime.now().microsecondsSinceEpoch}';
     await _categoryStore.record(key).put(db, data);
+  }
+
+  /// Whether a category of [type] is already called [name] (ignoring case and
+  /// surrounding spaces). [exceptKey] skips one category, for renames.
+  Future<bool> categoryNameExists(String name, String type, {String? exceptKey}) async {
+    final wanted = name.trim().toLowerCase();
+    final categories = await getCategories();
+    return categories.any((c) =>
+        c['type'] == type &&
+        c['id'] != exceptKey &&
+        (c['name'] as String? ?? '').trim().toLowerCase() == wanted);
+  }
+
+  /// Renames a category and carries the new name over to everything that
+  /// refers to it: records store the category name, and budget plans store
+  /// it next to the category key.
+  Future<void> renameCategory(String key, String newName) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      final category = await _categoryStore.record(key).get(txn);
+      if (category == null) return;
+      final oldName = category['name'] as String?;
+      final type = category['type'] as String? ?? 'Expense';
+      await _categoryStore.record(key).update(txn, {'name': newName});
+      if (oldName == null || oldName == newName) return;
+
+      final recordStore = type == 'Income' ? _incomeStore : _expenseStore;
+      await recordStore.update(
+        txn,
+        {'category': newName},
+        finder: Finder(filter: Filter.equals('category', oldName)),
+      );
+      await _planStore.update(
+        txn,
+        {'categoryName': newName},
+        finder: Finder(filter: Filter.equals('categoryId', key)),
+      );
+    });
   }
 
 
@@ -249,6 +308,18 @@ class SembastHelper {
     return record?['value'] ?? defaultValue;
   }
 
+  /// The currency every page displays. Saved under 'currencyCode'; older
+  /// builds saved it under 'currency', so that is used as a fallback.
+  Future<String> getCurrencyCode() async {
+    final code = await getSetting('currencyCode');
+    if (code is String && code.isNotEmpty) return code;
+    final legacy = await getSetting('currency');
+    if (legacy is String && legacy.isNotEmpty) return legacy;
+    return 'BDT';
+  }
+
+  Future<void> saveCurrencyCode(String code) => saveSetting('currencyCode', code);
+
   // ====================
   // Total Balances
   // ====================
@@ -266,8 +337,10 @@ class SembastHelper {
     final db = await database;
     final existing = await _categoryStore.find(db);
     if (existing.isEmpty) {
+      // Key by type and name: the defaults include "🏠 Rent" for both Expense
+      // and Income, and a name-only key let the Income one replace the other.
       for (var cat in _defaultCategories) {
-        await _categoryStore.record(cat['name'] as String).put(db, cat);
+        await _categoryStore.record('${cat['type']}:${cat['name']}').put(db, cat);
       }
     }
   }
@@ -290,6 +363,7 @@ class SembastHelper {
     await _incomeStore.delete(db);
     await _categoryStore.delete(db);
     await _settingsStore.delete(db);
+    await _planStore.delete(db);
     await _recalculateTotals(); // Reset totals to 0.0
   }
 
@@ -304,12 +378,15 @@ class SembastHelper {
     final incomes = await _incomeStore.find(db);
     final categories = await _categoryStore.find(db);
     final settings = await _settingsStore.find(db);
+    final plans = await _planStore.find(db);
 
     return {
       'expenses': expenses.map((e) => {...e.value, 'id': e.key}).toList(),
       'incomes': incomes.map((e) => {...e.value, 'id': e.key}).toList(),
       'categories': categories.map((e) => {...e.value, 'id': e.key}).toList(),
       'settings': settings.map((e) => {...e.value, 'id': e.key}).toList(),
+      // Monthly budgets from the Plan page.
+      'plans': plans.map((e) => {...e.value, 'id': e.key}).toList(),
     };
   }
 
@@ -354,6 +431,18 @@ class SembastHelper {
         final key = record['id'] as String;
         record.remove('id');
         await _settingsStore.record(key).put(txn, record);
+      }
+
+      // Restore budgets. Backups made before budgets were included have no
+      // 'plans' entry; leave the current budgets alone in that case.
+      if (data['plans'] is List) {
+        await _planStore.delete(txn);
+        final plans = (data['plans'] as List).cast<Map<String, dynamic>>();
+        for (var record in plans) {
+          final key = record['id'] as String;
+          record.remove('id');
+          await _planStore.record(key).put(txn, record);
+        }
       }
     });
     // Recalculate totals after import to ensure they are correct
