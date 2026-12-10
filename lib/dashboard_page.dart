@@ -17,7 +17,7 @@ class _DashboardPageState extends State<DashboardPage> {
   String _selectedCurrencySymbol = '৳';
   String _selectedCurrencyCode = 'BDT';
   int _selectedMonth = DateTime.now().month;
-  int get _selectedYear => DateTime.now().year;
+  int _selectedYear = DateTime.now().year;
 
   List<Map<String, dynamic>> _expenses = [];
   List<Map<String, dynamic>> _incomes = [];
@@ -30,7 +30,7 @@ class _DashboardPageState extends State<DashboardPage> {
 
   Future<Map<String, dynamic>> _fetchAllData() async {
     final currencyCode =
-    await SembastHelper.instance.getSetting('currencyCode', defaultValue: 'BDT');
+    await SembastHelper.instance.getCurrencyCode();
     final currency = CurrencyService().findByCode(currencyCode);
 
     if (mounted && currency != null) {
@@ -59,32 +59,68 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   void _showMonthPicker() {
+    int pickerYear = _selectedYear;
+    final thisYear = DateTime.now().year;
     showDialog(
       context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          title: const Text('Select Month'),
-          content: SizedBox(
-            width: double.maxFinite,
-            child: ListView.builder(
-              shrinkWrap: true,
-              itemCount: 12,
-              itemBuilder: (context, index) {
-                final month = index + 1;
-                return ListTile(
-                  title: Text(
-                      DateFormat.MMMM().format(DateTime(_selectedYear, month))),
-                  onTap: () {
-                    setState(() {
-                      _selectedMonth = month;
-                      _refreshData(); // Refresh data after month change
-                    });
-                    Navigator.of(context).pop();
-                  },
-                );
-              },
-            ),
-          ),
+      builder: (BuildContext dialogContext) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            final theme = Theme.of(context);
+            return AlertDialog(
+              title: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  IconButton(
+                    tooltip: 'Previous year',
+                    icon: const Icon(Icons.chevron_left),
+                    onPressed: () => setDialogState(() => pickerYear--),
+                  ),
+                  Text('$pickerYear'),
+                  IconButton(
+                    tooltip: 'Next year',
+                    icon: const Icon(Icons.chevron_right),
+                    onPressed: pickerYear >= thisYear
+                        ? null
+                        : () => setDialogState(() => pickerYear++),
+                  ),
+                ],
+              ),
+              content: SizedBox(
+                width: double.maxFinite,
+                child: GridView.count(
+                  shrinkWrap: true,
+                  crossAxisCount: 3,
+                  childAspectRatio: 2,
+                  children: List.generate(12, (index) {
+                    final month = index + 1;
+                    final isSelected =
+                        month == _selectedMonth && pickerYear == _selectedYear;
+                    return Padding(
+                      padding: const EdgeInsets.all(4),
+                      child: TextButton(
+                        style: TextButton.styleFrom(
+                          backgroundColor:
+                              isSelected ? theme.colorScheme.primary : null,
+                          foregroundColor:
+                              isSelected ? theme.colorScheme.onPrimary : null,
+                        ),
+                        onPressed: () {
+                          setState(() {
+                            _selectedMonth = month;
+                            _selectedYear = pickerYear;
+                          });
+                          Navigator.of(dialogContext).pop();
+                        },
+                        child: Text(
+                            DateFormat.MMM().format(DateTime(pickerYear, month))),
+                      ),
+                    );
+                  }),
+                ),
+              ),
+            );
+          },
         );
       },
     );
@@ -267,8 +303,8 @@ class _DashboardPageState extends State<DashboardPage> {
                   child: Row(
                     children: [
                       Text(
-                        DateFormat('MMM').format(
-                            DateTime(DateTime.now().year, _selectedMonth)),
+                        DateFormat('MMM yyyy').format(
+                            DateTime(_selectedYear, _selectedMonth)),
                         style: Theme.of(context).textTheme.bodyMedium,
                       ),
                       const Icon(Icons.arrow_drop_down, size: 20),
@@ -471,7 +507,8 @@ class _DashboardPageState extends State<DashboardPage> {
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                     child: Text(
-                      'This Month',
+                      DateFormat('MMMM yyyy')
+                          .format(DateTime(_selectedYear, _selectedMonth)),
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w600,
                         color: Theme.of(context).colorScheme.primary,
@@ -504,7 +541,7 @@ class _DashboardPageState extends State<DashboardPage> {
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                     child: Text(
-                      'This Year',
+                      'Year $_selectedYear',
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w600,
                         color: Theme.of(context).colorScheme.primary,

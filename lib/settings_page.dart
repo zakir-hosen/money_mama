@@ -22,10 +22,8 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   Future<void> _loadSettings() async {
-    final currencyCode = await SembastHelper.instance.getSetting(
-      'currency',
-      defaultValue: 'BDT',
-    );
+    final currencyCode = await SembastHelper.instance.getCurrencyCode();
+    if (!mounted) return;
     setState(() {
       _selectedCurrencyCode = currencyCode;
     });
@@ -35,7 +33,7 @@ class _SettingsPageState extends State<SettingsPage> {
     setState(() {
       _selectedCurrencyCode = currencyCode;
     });
-    await SembastHelper.instance.saveSetting('currency', currencyCode);
+    await SembastHelper.instance.saveCurrencyCode(currencyCode);
   }
 
   void _navigateToCategoryPage() {

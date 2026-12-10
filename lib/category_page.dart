@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:currency_picker/currency_picker.dart'; // Assuming this is still needed for context, though not used here.
 import 'sembast_helper.dart';
 
 class CategoryPage extends StatefulWidget {
@@ -64,6 +63,10 @@ class _CategoryPageState extends State<CategoryPage> {
     );
 
     if (result != null && result.isNotEmpty) {
+      if (await _sembastHelper.categoryNameExists(result, _selectedType)) {
+        _showMessage('$_selectedType category "$result" already exists.');
+        return;
+      }
       final newCategory = {
         "name": result,
         "type": _selectedType,
@@ -105,12 +108,21 @@ class _CategoryPageState extends State<CategoryPage> {
       ),
     );
 
-    if (result != null && result.isNotEmpty) {
-      await _sembastHelper.updateCategory(category['id'], {
-        "name": result,
-      });
+    if (result != null && result.isNotEmpty && result != category['name']) {
+      final type = category['type'] as String? ?? _selectedType;
+      if (await _sembastHelper.categoryNameExists(result, type, exceptKey: category['id'])) {
+        _showMessage('$type category "$result" already exists.');
+        return;
+      }
+      // Also renames the category on existing records and budgets.
+      await _sembastHelper.renameCategory(category['id'], result);
       _loadCategories();
     }
+  }
+
+  void _showMessage(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> _deleteCategory(String id) async {
