@@ -1,6 +1,7 @@
 // all_record_page.dart
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'money_format.dart';
 import 'sembast_helper.dart';
 import 'settings_page.dart';
 import 'package:currency_picker/currency_picker.dart';
@@ -456,7 +457,7 @@ class _AllRecordPageState extends State<AllRecordPage> {
               const SizedBox(height: 6), // Reduced from 8 to 6
               Flexible( // Wrap the balance text with Flexible
                 child: Text(
-                  "$_selectedCurrencySymbol${_balance.toStringAsFixed(2)}",
+                  formatMoney(_balance, _selectedCurrencySymbol),
                   style: TextStyle(
                     fontSize: 22, // Reduced from 24 to 22
                     fontWeight: FontWeight.bold,
@@ -641,7 +642,7 @@ class _AllRecordPageState extends State<AllRecordPage> {
                         ],
                       ),
                       trailing: Text(
-                        '${isIncome ? '+' : '-'}$_selectedCurrencySymbol${amount.toStringAsFixed(2)}',
+                        '${isIncome ? '+' : '-'}${formatMoney(amount, _selectedCurrencySymbol)}',
                         style: TextStyle(
                           color: color,
                           fontWeight: FontWeight.bold,
@@ -692,7 +693,7 @@ class _AllRecordPageState extends State<AllRecordPage> {
           const SizedBox(height: 2),
           Flexible(
             child: Text(
-              "$_selectedCurrencySymbol${amount.toStringAsFixed(2)}",
+              formatMoney(amount, _selectedCurrencySymbol),
               style: TextStyle(
                 color: color,
                 fontWeight: FontWeight.w600,

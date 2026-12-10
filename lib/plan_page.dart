@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'money_format.dart';
 import 'sembast_helper.dart';
 import 'package:currency_picker/currency_picker.dart';
 
@@ -313,14 +314,14 @@ class _PlanPageState extends State<PlanPage> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text('Planned', style: theme.textTheme.bodySmall),
-                                    Text('$_selectedCurrencySymbol${planned.toStringAsFixed(0)}', style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+                                    Text(formatMoney(planned, _selectedCurrencySymbol), style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
                                   ],
                                 ),
                                 Column(
                                   crossAxisAlignment: CrossAxisAlignment.center,
                                   children: [
                                     Text('Spent', style: theme.textTheme.bodySmall),
-                                    Text('$_selectedCurrencySymbol${actual.toStringAsFixed(0)}', style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+                                    Text(formatMoney(actual, _selectedCurrencySymbol), style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
                                   ],
                                 ),
                                 Column(
@@ -328,7 +329,7 @@ class _PlanPageState extends State<PlanPage> {
                                   children: [
                                     Text(remaining < 0 ? 'Overspent' : 'Remaining', style: theme.textTheme.bodySmall),
                                     Text(
-                                      '$_selectedCurrencySymbol${remaining.abs().toStringAsFixed(0)}',
+                                      formatMoney(remaining.abs(), _selectedCurrencySymbol),
                                       style: theme.textTheme.bodyMedium?.copyWith(
                                         fontWeight: FontWeight.w600,
                                         color: statusColor,
@@ -367,7 +368,7 @@ class _PlanPageState extends State<PlanPage> {
             ),
           ),
           Text(
-            '$_selectedCurrencySymbol${amount.toStringAsFixed(2)}',
+            formatMoney(amount, _selectedCurrencySymbol),
             style: theme.textTheme.bodyMedium?.copyWith(
               fontWeight: isBold ? FontWeight.bold : FontWeight.w600,
               color: color,
