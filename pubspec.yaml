@@ -1,0 +1,38 @@
+name: money_mama
+description: A new Flutter project.
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.2
+  sembast: ^3.5.0+1
+  sembast_sqflite: ^2.2.1
+  sqflite: ^2.2.8+4
+  path_provider: ^2.0.15
+  path: ^1.8.3
+  intl: ^0.18.1 # Added
+  currency_picker: ^2.0.0 # Added
+  file_picker: ^10.3.3
+  google_sign_in: ^6.1.0 # Or the latest version
+  googleapis: ^11.4.0 # Or the latest version
+  http: ^1.1.0 # Or the latest version
+  workmanager: ^0.9.0+3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^2.0.0
+  flutter_launcher_icons: "^0.14.4"
+
+flutter_launcher_icons:
+  android: "launcher_icon"
+  ios: true
+  image_path: "assets/icon/icon.jpg" # Make sure this path is correct
+
+flutter:
+  uses-material-design: true
