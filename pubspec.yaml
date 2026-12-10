@@ -26,9 +26,14 @@ dev_dependencies:
   flutter_launcher_icons: "^0.14.4"
 
 flutter_launcher_icons:
-  android: "launcher_icon"
+  android: true            # writes mipmap/ic_launcher, which the manifest uses
   ios: true
-  image_path: "assets/icon/icon.jpg" # Make sure this path is correct
+  image_path: "assets/icon/icon_full.png"
+  remove_alpha_ios: true
+  min_sdk_android: 21
+  adaptive_icon_background: "assets/icon/icon_background.png"
+  adaptive_icon_foreground: "assets/icon/icon_foreground.png"
+  adaptive_icon_foreground_inset: 0
 
 flutter:
   uses-material-design: true
