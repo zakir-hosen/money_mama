@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'money_format.dart';
 import 'package:currency_picker/currency_picker.dart';
 import 'sembast_helper.dart'; // Assume this file contains the database helper
 
@@ -178,7 +179,7 @@ class _DashboardPageState extends State<DashboardPage> {
                 ),
               ),
               Text(
-                '$_selectedCurrencySymbol${amount.toStringAsFixed(2)}',
+                formatMoney(amount, _selectedCurrencySymbol),
                 style: theme.textTheme.titleMedium?.copyWith(
                   color: color,
                   fontWeight: FontWeight.bold,
@@ -392,7 +393,7 @@ class _DashboardPageState extends State<DashboardPage> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  '$_selectedCurrencySymbol${value.abs().toStringAsFixed(2)}',
+                  formatMoney(value, _selectedCurrencySymbol),
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.bold,
                     color: value >= 0 ? color : const Color(0xFFDC2626),

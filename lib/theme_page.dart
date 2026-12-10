@@ -15,6 +15,15 @@ class ThemePage extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(16.0),
         children: [
+          // BRAND THEME (default)
+          _buildThemeCard(
+            context,
+            'Money Mama (default)',
+            moneyMamaThemeKey,
+            getThemeData(moneyMamaThemeKey).colorScheme.primary,
+            getThemeData(moneyMamaThemeKey).colorScheme.onPrimary,
+          ),
+
           // DARK THEMES (Sorted from darkest)
           _buildThemeCard(
             context,

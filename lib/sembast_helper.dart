@@ -8,9 +8,6 @@ import 'package:sqflite/sqflite.dart' as sqflite;
 import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart';
 
-// CORRECT IMPORT for Google Drive Service (contains GoogleDriveService class)
-import 'google_drive_api_service.dart';
-
 class SembastHelper {
   // Singleton pattern for a single instance of the helper
   SembastHelper._privateConstructor();
@@ -25,10 +22,6 @@ class SembastHelper {
   // Database
   final DatabaseFactory _dbFactory = getDatabaseFactorySqflite(sqflite.databaseFactory);
   Database? _db;
-
-  // GOOGLE DRIVE INTEGRATION
-  final GoogleDriveService _driveService = GoogleDriveService.instance;
-  final String _backupFileName = 'my_expense_backup.json'; // Name of the backup file on Drive
 
   // LOCAL FILE INTEGRATION
   // This file is stored in the app's documents directory (fixed location).
@@ -502,58 +495,6 @@ class SembastHelper {
   }
 
 
-  // ====================
-  // Google Drive Integration
-  // ====================
-
-  /// Performs a full backup of the local database to Google Drive AppData folder.
-  Future<bool> backupToGoogleDrive({required bool isScheduled}) async {
-    try {
-      // Step 1: Export all current data to a Map
-      final data = await exportDatabase();
-
-      // Step 2: Convert the Map to a JSON string
-      final jsonContent = json.encode(data);
-
-      // Step 3: Upload the JSON string using the GoogleDriveService
-      final success = await _driveService.uploadBackup(
-        _backupFileName,
-        jsonContent,
-      );
-
-      return success;
-    } catch (e) {
-      print('Error backing up to Google Drive: $e');
-      return false;
-    }
-  }
-
-  /// Performs a full restore of the local database from Google Drive AppData folder.
-  Future<bool> restoreFromGoogleDrive() async {
-    try {
-      // Step 1: Download the backup file content (JSON string) from the AppData folder
-      final jsonContent = await _driveService.downloadBackup(_backupFileName);
-
-      if (jsonContent == null) {
-        print('No backup file found on Google Drive.');
-        return false;
-      }
-
-      // Step 2: Parse the JSON string back into a Map
-      final Map<String, dynamic> data = json.decode(jsonContent) as Map<String, dynamic>;
-
-      // Step 3: Clear existing local data and import the new data
-      await importDatabase(data);
-
-      return true;
-    } on FormatException catch (e) {
-      print('Error parsing backup JSON: $e');
-      return false;
-    } catch (e) {
-      print('Error restoring from Google Drive: $e');
-      return false;
-    }
-  }
   // ==================
   // Stores for planning
   // ==================
