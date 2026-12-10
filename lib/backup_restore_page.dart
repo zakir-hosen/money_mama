@@ -1,12 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'sembast_helper.dart';
-import 'google_drive_api_service.dart';
-import 'scheduled_backup_service.dart'; // Import for scheduling logic
-import 'dart:io'; // Import for File operations
 import 'dart:typed_data'; // NEW: Required for Uint8List (raw file bytes)
-import 'package:path_provider/path_provider.dart'; // Required for getApplicationDocumentsDirectory/getTemporaryDirectory
-import 'package:path/path.dart' as p; // Required for join - ADDED PREFIX 'as p'
 import 'package:file_picker/file_picker.dart'; // NEW: For showing platform dialogs
 
 class BackupRestorePage extends StatefulWidget {
@@ -20,12 +15,6 @@ class BackupRestorePage extends StatefulWidget {
 class _BackupRestorePageState extends State<BackupRestorePage> {
   // Use the SembastHelper singleton instance
   final SembastHelper _sembastHelper = SembastHelper.instance;
-  final GoogleDriveService _driveService = GoogleDriveService.instance;
-
-  // Google Drive states
-  bool _isBackingUp = false;
-  bool _isRestoring = false;
-
   // Automatic Local Backup states (Fixed App Location)
   bool _isAutoLocalBackingUp = false;
   bool _isAutoLocalRestoring = false;
@@ -34,35 +23,6 @@ class _BackupRestorePageState extends State<BackupRestorePage> {
   bool _isExportingSpecific = false;
   bool _isImportingSpecific = false;
 
-  // Scheduling states
-  bool _isScheduleEnabled = false;
-  String _scheduleFrequency = 'Weekly'; // Default frequency
-
-  // Options for the dropdown
-  final List<String> _frequencies = ['Daily', 'Weekly', 'Monthly'];
-
-  @override
-  void initState() {
-    super.initState();
-    _loadSettings();
-  }
-
-  Future<void> _loadSettings() async {
-    // Load schedule settings from Sembast
-    final isEnabled = await _sembastHelper.getSetting(
-      'scheduledBackupEnabled',
-      defaultValue: 'false',
-    ) == 'true';
-    final frequency = await _sembastHelper.getSetting(
-      'scheduledBackupFrequency',
-      defaultValue: 'Weekly',
-    );
-
-    setState(() {
-      _isScheduleEnabled = isEnabled;
-      _scheduleFrequency = frequency;
-    });
-  }
 
   void _showSnackBar(String message, {bool isError = false}) {
     if (!mounted) return;
@@ -74,80 +34,6 @@ class _BackupRestorePageState extends State<BackupRestorePage> {
         duration: const Duration(seconds: 3),
       ),
     );
-  }
-
-  // ===========================================================================
-  // Google Drive Methods
-  // ===========================================================================
-
-  /// Initiates the backup process using the SembastHelper method.
-  Future<void> _backupDataToDrive() async {
-    if (_isBackingUp) return;
-
-    setState(() {
-      _isBackingUp = true;
-    });
-
-    try {
-      // Explicitly pass isScheduled: false for manual backup.
-      final success = await _sembastHelper.backupToGoogleDrive(isScheduled: false);
-
-      if (success) {
-        _showSnackBar('Backup to Google Drive successful!');
-      } else {
-        // Updated message to guide the user specifically toward permission granting
-        _showSnackBar('Backup failed. You must grant the app permission to access Google Drive App Data.', isError: true);
-      }
-    } catch (e) {
-      _showSnackBar('An unexpected error occurred during backup: ${e.toString()}', isError: true);
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isBackingUp = false;
-        });
-      }
-    }
-  }
-
-  /// Initiates the restore process using the SembastHelper method.
-  Future<void> _restoreDataFromDrive() async {
-    if (_isRestoring) return;
-
-    setState(() {
-      _isRestoring = true;
-    });
-
-    try {
-      final success = await _sembastHelper.restoreFromGoogleDrive();
-
-      if (success) {
-        _showSnackBar('Restore from Google Drive successful! Restart app to fully reflect changes.');
-      } else {
-        _showSnackBar('Restore failed. Could not load backup data.', isError: true);
-      }
-    } catch (e) {
-      _showSnackBar('An unexpected error occurred during restore: ${e.toString()}', isError: true);
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isRestoring = false;
-        });
-      }
-    }
-  }
-
-  /// Signs the user out of Google Drive service.
-  Future<void> _signOutGoogleDrive() async {
-    try {
-      await _driveService.signOut();
-      _showSnackBar('Successfully signed out of Google Drive service.');
-      // After sign out, we should disable scheduled backup
-      if (_isScheduleEnabled) {
-        _toggleSchedule(false);
-      }
-    } catch (e) {
-      _showSnackBar('Error signing out: ${e.toString()}', isError: true);
-    }
   }
 
   // ===========================================================================
@@ -279,50 +165,13 @@ class _BackupRestorePageState extends State<BackupRestorePage> {
   }
 
 
-  // ===========================================================================
-  // Schedule Methods
-  // ===========================================================================
-
-  /// Toggles the scheduled backup setting and registers/cancels the Workmanager task.
-  void _toggleSchedule(bool isEnabled) async {
-    setState(() {
-      _isScheduleEnabled = isEnabled;
-    });
-
-    await _sembastHelper.saveSetting('scheduledBackupEnabled', isEnabled.toString());
-
-    // Register or cancel the background task using the dedicated service
-    await ScheduledBackupService.updateSchedule(isEnabled, _scheduleFrequency);
-
-    _showSnackBar(isEnabled ? 'Scheduled backup enabled.' : 'Scheduled backup disabled.');
-  }
-
-  /// Updates the backup frequency and re-registers the Workmanager task.
-  void _changeFrequency(String? newFrequency) async {
-    if (newFrequency == null || newFrequency == _scheduleFrequency) return;
-
-    setState(() {
-      _scheduleFrequency = newFrequency;
-    });
-
-    await _sembastHelper.saveSetting('scheduledBackupFrequency', newFrequency);
-
-    // If scheduling is active, update the registration
-    if (_isScheduleEnabled) {
-      await ScheduledBackupService.updateSchedule(true, newFrequency);
-    }
-
-    _showSnackBar('Backup frequency set to $newFrequency.');
-  }
-
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
 
     // Disable all buttons if any operation is running
-    final isBusy = _isBackingUp || _isRestoring ||
-        _isAutoLocalBackingUp || _isAutoLocalRestoring ||
+    final isBusy = _isAutoLocalBackingUp || _isAutoLocalRestoring ||
         _isExportingSpecific || _isImportingSpecific;
 
     // final isDarkMode = Theme.of(context).brightness == Brightness.dark;
@@ -473,167 +322,6 @@ class _BackupRestorePageState extends State<BackupRestorePage> {
           ),
           const SizedBox(height: 24),
 
-          // // CARD 3: Manual Drive Backup (CLOUD)
-          // Card(
-          //   elevation: 4,
-          //   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          //   child: Padding(
-          //     padding: const EdgeInsets.all(16.0),
-          //     child: Column(
-          //       crossAxisAlignment: CrossAxisAlignment.stretch,
-          //       children: [
-          //         Text(
-          //           'Backup to Google Drive',
-          //           style: TextStyle(
-          //             fontSize: 18,
-          //             fontWeight: FontWeight.bold,
-          //             color: colorScheme.primary, // Primary for cloud actions
-          //           ),
-          //         ),
-          //         const SizedBox(height: 8),
-          //         Text(
-          //           'Requires Google Cloud configuration (SHA-1 key) to work.',
-          //           style: Theme.of(context).textTheme.bodySmall?.copyWith(
-          //             color: colorScheme.error, // Use theme error color
-          //           ),
-          //         ),
-          //         const SizedBox(height: 16),
-          //         ElevatedButton.icon(
-          //           icon: _isBackingUp
-          //               ? SizedBox(
-          //             width: 20,
-          //             height: 20,
-          //             child: CircularProgressIndicator(strokeWidth: 2, color: colorScheme.onPrimary),
-          //           )
-          //               : Icon(Icons.cloud_upload, color: colorScheme.onPrimary),
-          //           label: Text(_isBackingUp ? 'Backing Up...' : 'Backup to Drive'),
-          //           onPressed: isBusy ? null : _backupDataToDrive,
-          //           style: ElevatedButton.styleFrom(
-          //             foregroundColor: colorScheme.onPrimary,
-          //             backgroundColor: colorScheme.primary, // Primary for main backup
-          //             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-          //             padding: const EdgeInsets.symmetric(vertical: 12),
-          //             elevation: 4,
-          //           ),
-          //         ),
-          //         const SizedBox(height: 12),
-          //         ElevatedButton.icon(
-          //           icon: _isRestoring
-          //               ? SizedBox(
-          //             width: 20,
-          //             height: 20,
-          //             child: CircularProgressIndicator(strokeWidth: 2, color: colorScheme.onPrimaryContainer),
-          //           )
-          //               : Icon(Icons.cloud_download, color: colorScheme.onPrimaryContainer),
-          //           label: Text(_isRestoring ? 'Restoring...' : 'Restore from Drive'),
-          //           onPressed: isBusy ? null : _restoreDataFromDrive,
-          //           style: ElevatedButton.styleFrom(
-          //             foregroundColor: colorScheme.onPrimaryContainer,
-          //             backgroundColor: colorScheme.primaryContainer, // Primary Container for secondary action
-          //             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-          //             padding: const EdgeInsets.symmetric(vertical: 12),
-          //             elevation: 2,
-          //           ),
-          //         ),
-          //         const SizedBox(height: 16),
-          //         ElevatedButton.icon(
-          //           icon: Icon(Icons.logout, color: colorScheme.error),
-          //           label: Text('Sign Out of Google Drive', style: TextStyle(color: colorScheme.error)),
-          //           onPressed: isBusy ? null : _signOutGoogleDrive,
-          //           style: ElevatedButton.styleFrom(
-          //             backgroundColor: colorScheme.surface, // Background for contrast
-          //             side: BorderSide(color: colorScheme.error), // Error border for warning
-          //             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-          //             padding: const EdgeInsets.symmetric(vertical: 12),
-          //             elevation: 0,
-          //           ),
-          //         ),
-          //       ],
-          //     ),
-          //   ),
-          // ),
-          //
-          // const SizedBox(height: 24),
-          //
-          // // CARD 4: Scheduled Backup Settings (Drive only)
-          // Card(
-          //   elevation: 4,
-          //   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          //   child: Padding(
-          //     padding: const EdgeInsets.all(16.0),
-          //     child: Column(
-          //       crossAxisAlignment: CrossAxisAlignment.stretch,
-          //       children: [
-          //         Row(
-          //           mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          //           children: [
-          //             Text(
-          //               'Scheduled Drive Backup',
-          //               style: TextStyle(
-          //                 fontSize: 18,
-          //                 fontWeight: FontWeight.bold,
-          //                 color: colorScheme.primary, // Primary for schedule settings
-          //               ),
-          //             ),
-          //             Switch(
-          //               value: _isScheduleEnabled,
-          //               onChanged: (val) => isBusy ? null : _toggleSchedule(val),
-          //               activeColor: colorScheme.primary, // Primary color for active switch
-          //             ),
-          //           ],
-          //         ),
-          //         const SizedBox(height: 8),
-          //         Text(
-          //           'Automatically backup your data to Google Drive in the background (requires Drive setup).',
-          //           style: Theme.of(context).textTheme.bodySmall?.copyWith(
-          //             color: colorScheme.onSurfaceVariant,
-          //           ),
-          //         ),
-          //         const SizedBox(height: 16),
-          //         Row(
-          //           children: [
-          //             Text(
-          //               'Frequency:',
-          //               style: TextStyle(
-          //                 fontSize: 16,
-          //                 fontWeight: FontWeight.w500,
-          //                 color: colorScheme.onSurface,
-          //               ),
-          //             ),
-          //             const SizedBox(width: 16),
-          //             Expanded(
-          //               child: DropdownButtonFormField<String>(
-          //                 value: _isScheduleEnabled ? _scheduleFrequency : null,
-          //                 isExpanded: true,
-          //                 decoration: InputDecoration(
-          //                   contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 0),
-          //                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-          //                   // Theme-aware border and label colors
-          //                   enabledBorder: OutlineInputBorder(
-          //                     borderRadius: BorderRadius.circular(8),
-          //                     borderSide: BorderSide(color: colorScheme.outline),
-          //                   ),
-          //                 ),
-          //                 items: _frequencies.map((String value) {
-          //                   return DropdownMenuItem<String>(
-          //                     value: value,
-          //                     child: Text(
-          //                       value,
-          //                       style: TextStyle(color: colorScheme.onSurface),
-          //                     ),
-          //                   );
-          //                 }).toList(),
-          //                 // Disable dropdown if schedule is off or another process is running
-          //                 onChanged: _isScheduleEnabled && !isBusy ? _changeFrequency : null,
-          //                 style: TextStyle(color: colorScheme.onSurface),
-          //               ),
-          //             ),
-          //           ],
-          //         ),
-          //       ],
-          //     ),
-          //   ),
-          // ),
         ],
       ),
     );
