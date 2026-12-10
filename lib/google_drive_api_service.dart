@@ -27,6 +27,7 @@ class GoogleAuthClient extends http.BaseClient {
   }
 }
 
+
 class GoogleDriveService {
   // Singleton instance
   GoogleDriveService._internal();

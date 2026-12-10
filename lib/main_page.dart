@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'dashboard_page.dart';
 import 'all_record.dart';
 import 'settings_page.dart';
+import 'plan_page.dart';
 
 class MainPage extends StatefulWidget {
   const MainPage({super.key});
@@ -17,6 +18,7 @@ class _MainPageState extends State<MainPage> {
     DashboardPage(),
     AllRecordPage(),
     SettingsPage(),
+    PlanPage(),
   ];
 
   void _onItemTapped(int index) {
@@ -43,7 +45,12 @@ class _MainPageState extends State<MainPage> {
             icon: Icon(Icons.settings),
             label: 'Settings',
           ),
-        ],
+          BottomNavigationBarItem(
+            icon: Icon(Icons.next_plan),
+            label: 'Plan',
+          ),
+          ],
+        type: BottomNavigationBarType.fixed,
         currentIndex: _selectedIndex,
         selectedItemColor: Theme.of(context).bottomNavigationBarTheme.selectedItemColor,
         unselectedItemColor: Theme.of(context).bottomNavigationBarTheme.unselectedItemColor,

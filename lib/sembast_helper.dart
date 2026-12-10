@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert'; // Required for JSON encoding/decoding
 import 'dart:io'; // Required for File access
+import 'dart:typed_data'; // NEW: Required for Uint8List for file export
 import 'package:sembast/sembast.dart';
 import 'package:sembast_sqflite/sembast_sqflite.dart';
 import 'package:sqflite/sqflite.dart' as sqflite;
@@ -29,8 +30,15 @@ class SembastHelper {
   final GoogleDriveService _driveService = GoogleDriveService.instance;
   final String _backupFileName = 'my_expense_backup.json'; // Name of the backup file on Drive
 
-  // LOCAL FILE INTEGRATION (NEW)
+  // LOCAL FILE INTEGRATION
+  // This file is stored in the app's documents directory (fixed location).
   final String _localBackupFileName = 'money_mama_local_backup.json';
+
+  // Gets a reference to the local backup file path (for fixed location)
+  Future<File> get _localFile async {
+    final dir = await getApplicationDocumentsDirectory();
+    return File(join(dir.path, _localBackupFileName));
+  }
 
   // Default categories (only inserted on first run)
   final List<Map<String, dynamic>> _defaultCategories = [
@@ -71,12 +79,6 @@ class SembastHelper {
     return _db!;
   }
 
-  // Gets a reference to the local backup file path (NEW)
-  Future<File> get _localFile async {
-    final dir = await getApplicationDocumentsDirectory();
-    return File(join(dir.path, _localBackupFileName));
-  }
-
 
   // ====================
   // Expense Methods
@@ -90,13 +92,15 @@ class SembastHelper {
     return await _expenseStore.add(db, data);
   }
 
-  Future<List<RecordSnapshot<int, Map<String, dynamic>>>> getExpenses() async {
-    final db = await database;
-    return await _expenseStore.find(db,
-        finder: Finder(sortOrders: [
-          SortOrder('date', false), // latest first
-        ]));
-  }
+  // Future<List<RecordSnapshot<int, Map<String, dynamic>>>> getExpenses() async {
+  //   final db = await database;
+  //   return await _expenseStore.find(db,
+  //       finder: Finder(sortOrders: [
+  //         SortOrder('date', false), // latest first
+  //       ]));
+  // }
+
+  // added  new plan store so comment it fully
 
   Future<int> updateExpense(int key, Map<String, dynamic> data) async {
     final db = await database;
@@ -379,28 +383,44 @@ class SembastHelper {
   }
 
   // ====================
-  // Local File Integration (NEW)
+  // Local File Integration (Fixed App Location & User-Chosen Location)
   // ====================
 
-  /// Backs up database to a local file in the app's documents directory.
-  Future<String?> backupToLocalFile() async {
+  /// **NEW/CRITICAL:** Exports all database data as raw bytes (Uint8List).
+  /// This method is required by the `file_picker` package's `saveFile()`
+  /// function on mobile platforms for the user-chosen export.
+  Future<Uint8List?> getExportDataAsBytes() async {
     try {
-      // 1. Export data and serialize to JSON string
       final data = await exportDatabase();
+      // Ensure the JSON is encoded as a string first
       final jsonContent = json.encode(data);
-
-      // 2. Write the JSON string to the local file
-      final file = await _localFile;
-      await file.writeAsString(jsonContent);
-
-      return file.path;
+      // Convert the string to UTF-8 bytes
+      return Uint8List.fromList(utf8.encode(jsonContent));
     } catch (e) {
-      print('Error during local backup: $e');
+      print('Error encoding data for byte export: $e');
       return null;
     }
   }
 
-  /// Restores database from a local file in the app's documents directory.
+  /// Backs up database to a local file in the app's documents directory (fixed location).
+  Future<String?> backupToLocalFile() async {
+    try {
+      // 1. Get data as bytes (using the new method)
+      final dataBytes = await getExportDataAsBytes();
+      if (dataBytes == null) return null;
+
+      // 2. Write the bytes to the fixed local file
+      final file = await _localFile;
+      await file.writeAsBytes(dataBytes, flush: true);
+
+      return file.path;
+    } catch (e) {
+      print('Error during fixed local backup: $e');
+      return null;
+    }
+  }
+
+  /// Restores database from a local file in the app's documents directory (fixed location).
   Future<bool> restoreFromLocalFile() async {
     try {
       final file = await _localFile;
@@ -420,10 +440,63 @@ class SembastHelper {
 
       return true;
     } on FormatException catch (e) {
-      print('Error parsing local backup JSON: $e');
+      print('Error parsing fixed local backup JSON: $e');
       return false;
     } catch (e) {
-      print('Error during local restore: $e');
+      print('Error during fixed local restore: $e');
+      return false;
+    }
+  }
+
+  /// Exports database to a specific file path provided by the user/UI.
+  Future<String?> exportToSpecificFile(String filePath) async {
+    try {
+      if (filePath.isEmpty) return null;
+
+      final dataBytes = await getExportDataAsBytes();
+      if (dataBytes == null) return null;
+
+      final file = File(filePath);
+      await file.writeAsBytes(dataBytes, flush: true);
+
+      print('Database exported to: $filePath');
+      return filePath;
+    } catch (e) {
+      print('Error during specific file export: $e');
+      return null;
+    }
+  }
+
+  /// Imports database from a specific file path provided by the user/UI (NEW).
+  /// This allows the user to select any file for 'Open File' functionality.
+  Future<bool> importFromSpecificFile(String filePath) async {
+    try {
+      if (filePath.isEmpty) {
+        print('Error: File path cannot be empty for import.');
+        return false;
+      }
+
+      final file = File(filePath);
+      if (!await file.exists()) {
+        print('Specified backup file not found at path: $filePath');
+        return false;
+      }
+
+      // 1. Read file content
+      final jsonContent = await file.readAsString();
+
+      // 2. Deserialize JSON
+      final Map<String, dynamic> data = json.decode(jsonContent) as Map<String, dynamic>;
+
+      // 3. Import data into database (clears old data first)
+      await importDatabase(data);
+
+      return true;
+    } on FormatException catch (e) {
+      print('Error parsing backup JSON from specific file: $e');
+      return false;
+    } catch (e) {
+      print('Error during specific file import: $e');
       return false;
     }
   }
@@ -480,5 +553,54 @@ class SembastHelper {
       print('Error restoring from Google Drive: $e');
       return false;
     }
+  }
+  // ==================
+  // Stores for planning
+  // ==================
+  final _planStore = stringMapStoreFactory.store('plans');
+
+  Future<List<Map<String, dynamic>>> getPlans(String monthYear) async {
+    final db = await database;
+    final finder = Finder(filter: Filter.equals('monthYear', monthYear));
+    final records = await _planStore.find(db, finder: finder);
+    return records.map((r) => r.value).toList();
+  }
+
+  Future<void> savePlan(Map<String, dynamic> data) async {
+    final db = await database;
+    // Create a unique key for the plan: month_categoryID
+    final key = '${data['monthYear']}_${data['categoryId']}';
+    await _planStore.record(key).put(db, data);
+  }
+
+  Future<List<Map<String, dynamic>>> getExpenseCategories() async {
+    final db = await database;
+    final finder = Finder(
+      filter: Filter.equals('type', 'Expense'),
+      sortOrders: [SortOrder('order', true)],
+    );
+    final records = await _categoryStore.find(db, finder: finder);
+    return records.map((r) => {'id': r.key, ...r.value}).toList();
+  }
+
+  // Add this to your existing getExpenses method to support filtering by month
+  Future<List<RecordSnapshot<int, Map<String, dynamic>>>> getExpenses({String? monthYear}) async {
+    final db = await database;
+    final Finder finder;
+
+    if (monthYear != null) {
+      // Assuming 'date' is stored in ISO8601 format (yyyy-MM-dd...)
+      finder = Finder(
+        filter: Filter.custom((record) {
+          final date = record['date'] as String;
+          return date.startsWith(monthYear);
+        }),
+        sortOrders: [SortOrder('date', false)],
+      );
+    } else {
+      finder = Finder(sortOrders: [SortOrder('date', false)]);
+    }
+
+    return await _expenseStore.find(db, finder: finder);
   }
 }
