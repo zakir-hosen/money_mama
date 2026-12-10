@@ -19,11 +19,13 @@ const String forestNightThemeKey = 'forestNight';
 const String crimsonNightThemeKey = 'crimsonNight';
 const String deepPurpleThemeKey = 'deepPurple';
 const String charcoalGreyThemeKey = 'charcoalGrey';
-// <-- New theme key
+const String moneyMamaThemeKey = 'moneyMama'; // brand theme, matches the app icon
 const String systemThemeKey = 'system';
 
 ThemeData getThemeData(String themeKey) {
   switch (themeKey) {
+    case moneyMamaThemeKey:
+      return _buildMoneyMamaTheme();
     case lightThemeKey:
       return _buildLightTheme();
     case darkThemeKey:
@@ -62,11 +64,85 @@ ThemeData getThemeData(String themeKey) {
       return _buildCharcoalGreyTheme();
     case systemThemeKey:
     default:
-      return _buildOceanTheme(); // Default to light theme for system if not handled elsewhere
+      return _buildMoneyMamaTheme(); // Unknown keys fall back to the brand theme
   }
 }
 
 // All your theme definitions go here.
+
+// Brand colours, taken from the app icon.
+const Color _mamaPurple = Color(0xFF5B3FC4);
+const Color _mamaGreen = Color(0xFF2FBF71);
+const Color _mamaLavender = Color(0xFFDDD6FA);
+const Color _mamaInk = Color(0xFF1F1A3D);
+
+ThemeData _buildMoneyMamaTheme() {
+  final colorScheme = ColorScheme.fromSeed(
+    seedColor: _mamaPurple,
+    brightness: Brightness.light,
+  ).copyWith(
+    primary: _mamaPurple,
+    onPrimary: Colors.white,
+    secondary: _mamaGreen,
+    onSecondary: Colors.white,
+    surface: const Color(0xFFF7F5FF),
+    onSurface: _mamaInk,
+    error: const Color(0xFFDC2626),
+    onError: Colors.white,
+  );
+  return ThemeData(
+    useMaterial3: true,
+    colorScheme: colorScheme,
+    primaryColor: _mamaPurple,
+    appBarTheme: const AppBarTheme(
+      backgroundColor: _mamaPurple,
+      foregroundColor: Colors.white,
+      elevation: 0,
+      titleTextStyle: TextStyle(
+        color: Colors.white,
+        fontWeight: FontWeight.w600,
+        fontSize: 20,
+      ),
+      iconTheme: IconThemeData(color: Colors.white),
+    ),
+    scaffoldBackgroundColor: const Color(0xFFF4F1FD),
+    cardColor: Colors.white,
+    dividerColor: _mamaLavender,
+    floatingActionButtonTheme: const FloatingActionButtonThemeData(
+      backgroundColor: _mamaPurple,
+      foregroundColor: Colors.white,
+    ),
+    bottomNavigationBarTheme: const BottomNavigationBarThemeData(
+      backgroundColor: Colors.white,
+      selectedItemColor: _mamaPurple,
+      unselectedItemColor: Color(0xFF8A84A8),
+    ),
+    progressIndicatorTheme: const ProgressIndicatorThemeData(
+      color: _mamaGreen,
+      linearTrackColor: _mamaLavender,
+    ),
+    textTheme: const TextTheme(
+      titleLarge: TextStyle(
+        color: _mamaInk,
+        fontWeight: FontWeight.w600,
+        fontSize: 22,
+      ),
+      titleMedium: TextStyle(
+        color: Color(0xFF3B3466),
+        fontWeight: FontWeight.w500,
+        fontSize: 18,
+      ),
+      bodyLarge: TextStyle(
+        color: Color(0xFF3B3466),
+        fontSize: 16,
+      ),
+      bodyMedium: TextStyle(
+        color: Color(0xFF6B6590),
+        fontSize: 14,
+      ),
+    ),
+  );
+}
 
 ThemeData _buildLightTheme() {
   return ThemeData(

@@ -11,7 +11,7 @@ import 'theme_manager.dart'; // Import the new theme manager
 // const String lightThemeKey = 'light_teal';
 // const String darkThemeKey = 'dark_indigo';
 // ThemeData getThemeData(String key);
-final ValueNotifier<String> themeNotifier = ValueNotifier<String>(systemThemeKey);
+final ValueNotifier<String> themeNotifier = ValueNotifier<String>(moneyMamaThemeKey);
 
 void main() async {
  WidgetsFlutterBinding.ensureInitialized();
@@ -37,7 +37,7 @@ class _MyAppState extends State<MyApp> {
  Future<void> _loadTheme() async {
  final themeName = await SembastHelper.instance.getSetting(
   'theme',
-   defaultValue: systemThemeKey,
+   defaultValue: moneyMamaThemeKey,
  );
   themeNotifier.value = themeName;
  }
