@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 // Note: Provider is not needed here if using ValueNotifier, but is kept for context
 // import 'package:provider/provider.dart';
 import 'sembast_helper.dart'; // Assumed dependency
+import 'home_widget_sync.dart';
 import 'main_page.dart'; // Import the entry point with the BottomNavBar
 import 'theme_manager.dart'; // Import the new theme manager
 
@@ -17,6 +18,10 @@ void main() async {
  WidgetsFlutterBinding.ensureInitialized();
    // Initialize Sembast/Database here
   await SembastHelper.instance.init();
+  // Home screen widget: open the add form from its "+" button, and bring its
+  // numbers up to date (a new month may have started since the last run).
+  HomeWidgetSync.listenForAddButton();
+  HomeWidgetSync.schedule();
   runApp(const MyApp());
 }
 
@@ -28,11 +33,22 @@ class MyApp extends StatefulWidget {
 }
 
 class _MyAppState extends State<MyApp> {
+  // Coming back to the app may be in a new month; refresh the widget.
+  late final AppLifecycleListener _lifecycle =
+      AppLifecycleListener(onResume: HomeWidgetSync.schedule);
+
   @override
   void initState() {
   super.initState();
+  _lifecycle;
   _loadTheme();
  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
 
  Future<void> _loadTheme() async {
  final themeName = await SembastHelper.instance.getSetting(

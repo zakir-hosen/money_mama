@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home screen widget colours, light mode. Brand purple and green from the app icon. -->
+<resources>
+    <color name="widget_background">#F7FFFFFF</color>
+    <color name="widget_text">#1F1A3D</color>
+    <color name="widget_text_secondary">#5C5677</color>
+    <color name="widget_brand">#5B3FC4</color>
+    <color name="widget_on_brand">#FFFFFF</color>
+    <color name="widget_track">#E4E0F5</color>
+    <color name="widget_good">#047857</color>
+    <color name="widget_bad">#DC2626</color>
+</resources>

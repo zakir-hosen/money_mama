@@ -5,6 +5,7 @@ import 'sembast_helper.dart';
 import 'category_page.dart';
 import 'theme_page.dart';
 import 'backup_restore_page.dart';
+import 'home_widget_sync.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -15,6 +16,8 @@ class SettingsPage extends StatefulWidget {
 
 class _SettingsPageState extends State<SettingsPage> {
   String _selectedCurrencyCode = 'BDT';
+  bool _hideWidgetAmounts = false;
+  bool _canAddWidget = false;
 
   @override
   void initState() {
@@ -24,10 +27,21 @@ class _SettingsPageState extends State<SettingsPage> {
 
   Future<void> _loadSettings() async {
     final currencyCode = await SembastHelper.instance.getCurrencyCode();
+    final hideAmounts = await SembastHelper.instance
+            .getSetting(widgetHideAmountsKey, defaultValue: false) ==
+        true;
+    final canAddWidget = await HomeWidgetSync.canAddToHomeScreen();
     if (!mounted) return;
     setState(() {
       _selectedCurrencyCode = currencyCode;
+      _hideWidgetAmounts = hideAmounts;
+      _canAddWidget = canAddWidget;
     });
+  }
+
+  Future<void> _onHideWidgetAmountsChanged(bool value) async {
+    setState(() => _hideWidgetAmounts = value);
+    await SembastHelper.instance.saveSetting(widgetHideAmountsKey, value);
   }
 
   void _onCurrencyChanged(String currencyCode) async {
@@ -114,6 +128,24 @@ class _SettingsPageState extends State<SettingsPage> {
                 style: _currencyButtonStyle(context),
                 child: Text(_selectedCurrencyCode),
               ),
+            ),
+          ),
+          Card(
+            child: Column(
+              children: [
+                SwitchListTile(
+                  title: const Text('Hide amounts on home screen widget'),
+                  subtitle: const Text('Show only how much of the budget is used'),
+                  value: _hideWidgetAmounts,
+                  onChanged: _onHideWidgetAmountsChanged,
+                ),
+                if (_canAddWidget)
+                  ListTile(
+                    title: const Text('Add widget to home screen'),
+                    trailing: const Icon(Icons.add_to_home_screen),
+                    onTap: HomeWidgetSync.addToHomeScreen,
+                  ),
+              ],
             ),
           ),
           Card(

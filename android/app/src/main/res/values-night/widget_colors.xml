@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home screen widget colours, dark mode. -->
+<resources>
+    <color name="widget_background">#F2221D3F</color>
+    <color name="widget_text">#FFFFFF</color>
+    <color name="widget_text_secondary">#C9C3E6</color>
+    <color name="widget_brand">#7C63E0</color>
+    <color name="widget_on_brand">#FFFFFF</color>
+    <color name="widget_track">#3A3460</color>
+    <color name="widget_good">#34D399</color>
+    <color name="widget_bad">#F87171</color>
+</resources>

@@ -3,6 +3,7 @@ import 'dashboard_page.dart';
 import 'all_record.dart';
 import 'settings_page.dart';
 import 'plan_page.dart';
+import 'home_widget_sync.dart';
 
 class MainPage extends StatefulWidget {
   const MainPage({super.key});
@@ -22,6 +23,26 @@ class _MainPageState extends State<MainPage> {
     SettingsPage(),
     PlanPage(),
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    addRecordRequested.addListener(_onAddRequested);
+  }
+
+  @override
+  void dispose() {
+    addRecordRequested.removeListener(_onAddRequested);
+    super.dispose();
+  }
+
+  /// The widget's "+" button: close any open page or form and go to All
+  /// Records, which opens the add form.
+  void _onAddRequested() {
+    if (!addRecordRequested.value) return;
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    _onItemTapped(_homeIndex);
+  }
 
   void _onItemTapped(int index) {
     setState(() {

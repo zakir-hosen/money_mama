@@ -18,6 +18,7 @@ dependencies:
   intl: ^0.18.1 # Added
   currency_picker: ^2.0.0 # Added
   file_picker: ^10.3.3
+  home_widget: ^0.9.2+1
 
 dev_dependencies:
   flutter_test:
