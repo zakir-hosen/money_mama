@@ -7,6 +7,7 @@ import 'package:sembast_sqflite/sembast_sqflite.dart';
 import 'package:sqflite/sqflite.dart' as sqflite;
 import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart';
+import 'home_widget_sync.dart';
 
 class SembastHelper {
   // Singleton pattern for a single instance of the helper
@@ -59,6 +60,15 @@ class SembastHelper {
     final dbPath = join(dir.path, 'my_expense.db');
 
     _db = await _dbFactory.openDatabase(dbPath);
+
+    // Refresh the home screen widget after any change to records, budgets,
+    // categories or settings (currency, hide amounts).
+    void changed(Transaction txn, List<RecordChange> changes) =>
+        HomeWidgetSync.schedule();
+    _expenseStore.addOnChangesListener(_db!, changed);
+    _planStore.addOnChangesListener(_db!, changed);
+    _categoryStore.addOnChangesListener(_db!, changed);
+    _settingsStore.addOnChangesListener(_db!, changed);
 
     // Insert defaults only on first run.
     await _insertDefaultCategoriesIfNeeded();

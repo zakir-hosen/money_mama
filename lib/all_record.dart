@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'money_format.dart';
 import 'readable_color.dart';
+import 'home_widget_sync.dart';
 import 'sembast_helper.dart';
 import 'settings_page.dart';
 import 'package:currency_picker/currency_picker.dart';
@@ -36,10 +37,22 @@ class _AllRecordPageState extends State<AllRecordPage> {
     super.initState();
     _scrollController.addListener(_scrollListener);
     _loadInitialData();
+    addRecordRequested.addListener(_openAddFormIfRequested);
+    // The "+" button may have started the app or switched to this tab.
+    WidgetsBinding.instance
+        .addPostFrameCallback((_) => _openAddFormIfRequested());
+  }
+
+  /// Opens the add form when the home screen widget's "+" button asked for it.
+  void _openAddFormIfRequested() {
+    if (!mounted || !addRecordRequested.value) return;
+    addRecordRequested.value = false;
+    _showAddForm();
   }
 
   @override
   void dispose() {
+    addRecordRequested.removeListener(_openAddFormIfRequested);
     _scrollController.dispose();
     super.dispose();
   }

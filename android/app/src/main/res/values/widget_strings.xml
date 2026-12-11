@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="budget_widget_description">This month\'s spending and budget, with a button to add an expense</string>
+    <string name="widget_this_month">This month</string>
+    <string name="widget_add_expense">Add expense</string>
+    <string name="widget_spent_of">Spent %1$s of %2$s</string>
+    <string name="widget_spent">Spent %1$s</string>
+    <string name="widget_left">%1$s left</string>
+    <string name="widget_over">%1$s over budget</string>
+    <string name="widget_percent_used">%1$d%% of budget used</string>
+    <string name="widget_over_hidden">Over budget</string>
+    <string name="widget_no_budget">No budget set for this month</string>
+    <string name="widget_open_app">Open Money Mama to update</string>
+    <string name="widget_preview_spent">Spent and budget</string>
+</resources>
