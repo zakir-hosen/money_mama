@@ -104,6 +104,10 @@ class _AllRecordPageState extends State<AllRecordPage> {
     if (record != null) {
       currentType = record['type'] == 'Income' ? 'Income' : 'Expense';
     }
+    // The category the record had when the form opened. It may have been
+    // deleted since; it is still offered so saving doesn't erase it.
+    final String? originalCategory = record?['category'] as String?;
+    final String originalType = currentType;
 
     if (!mounted) return;
 
@@ -121,7 +125,16 @@ class _AllRecordPageState extends State<AllRecordPage> {
                 .where((c) => c['type'].toString().toLowerCase() == currentType.toLowerCase())
                 .toList();
 
-            if (selectedCategory != null && !filteredCategories.any((cat) => cat['name'] == selectedCategory)) {
+            final categoryNames = filteredCategories.map((c) => c['name'] as String).toList();
+            final keepDeletedCategory = record != null &&
+                originalCategory != null &&
+                originalCategory.isNotEmpty &&
+                currentType == originalType &&
+                !categoryNames.contains(originalCategory);
+
+            if (selectedCategory != null &&
+                !categoryNames.contains(selectedCategory) &&
+                !(keepDeletedCategory && selectedCategory == originalCategory)) {
               selectedCategory = null;
             }
 
@@ -205,10 +218,17 @@ class _AllRecordPageState extends State<AllRecordPage> {
                         filled: true,
                         fillColor: Theme.of(context).colorScheme.surface,
                       ),
-                      items: filteredCategories.map((c) => DropdownMenuItem<String>(
-                        value: c['name'],
-                        child: Text(c['name']),
-                      )).toList(),
+                      items: [
+                        ...categoryNames.map((name) => DropdownMenuItem<String>(
+                              value: name,
+                              child: Text(name),
+                            )),
+                        if (keepDeletedCategory)
+                          DropdownMenuItem<String>(
+                            value: originalCategory,
+                            child: Text('$originalCategory (deleted)'),
+                          ),
+                      ],
                       onChanged: (value) {
                         setSheetState(() => selectedCategory = value);
                       },

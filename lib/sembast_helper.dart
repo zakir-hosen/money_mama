@@ -268,9 +268,37 @@ class SembastHelper {
     });
   }
 
+  /// Deletes a category and its budgets in every month. Its records are kept
+  /// and still show the category name.
   Future<void> deleteCategory(String key) async {
     final db = await database;
-    await _categoryStore.record(key).delete(db);
+    await db.transaction((txn) async {
+      await _categoryStore.record(key).delete(txn);
+      await _planStore.delete(
+        txn,
+        finder: Finder(filter: Filter.equals('categoryId', key)),
+      );
+    });
+  }
+
+  /// How many records and budgets use a category, to warn before deleting it.
+  Future<({int records, int budgets})> categoryUsage(String key) async {
+    final db = await database;
+    final category = await _categoryStore.record(key).get(db);
+    if (category == null) return (records: 0, budgets: 0);
+    final recordStore = category['type'] == 'Income' ? _incomeStore : _expenseStore;
+    final records = await recordStore.count(
+      db,
+      filter: Filter.equals('category', category['name']),
+    );
+    final budgets = await _planStore.count(
+      db,
+      filter: Filter.and([
+        Filter.equals('categoryId', key),
+        Filter.greaterThan('plannedAmount', 0),
+      ]),
+    );
+    return (records: records, budgets: budgets);
   }
 
   /// Reset categories: delete all and insert defaults

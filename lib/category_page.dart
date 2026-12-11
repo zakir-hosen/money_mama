@@ -126,11 +126,27 @@ class _CategoryPageState extends State<CategoryPage> {
   }
 
   Future<void> _deleteCategory(String id) async {
+    final usage = await _sembastHelper.categoryUsage(id);
+    if (!mounted) return;
+
+    // Say what depends on the category before it goes.
+    final parts = <String>[
+      if (usage.records > 0)
+        '${usage.records} ${usage.records == 1 ? 'record uses' : 'records use'} it. '
+            '${usage.records == 1 ? 'It keeps' : 'They keep'} the category name.',
+      if (usage.budgets > 0)
+        'Its ${usage.budgets == 1 ? 'budget' : '${usage.budgets} monthly budgets'} '
+            'will be deleted.',
+    ];
+    final message = parts.isEmpty
+        ? 'Are you sure you want to delete this category?'
+        : parts.join('\n\n');
+
     final bool? shouldDelete = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Delete Category?'),
-        content: const Text('Are you sure you want to delete this category?'),
+        content: Text(message),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
