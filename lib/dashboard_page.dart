@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'money_format.dart';
+import 'readable_color.dart';
 import 'package:currency_picker/currency_picker.dart';
 import 'sembast_helper.dart'; // Assume this file contains the database helper
 
@@ -171,7 +172,11 @@ class _DashboardPageState extends State<DashboardPage> {
     final double amount = (item['amount'] as num).toDouble();
     final double progress = totalAmount > 0 ? (amount / totalAmount) : 0.0;
 
-    final color = isExpense ? const Color(0xFFDC2626) : const Color(0xFF059669);
+    // Cards here are drawn on colorScheme.surface; keep the amount readable
+    // on it in every theme.
+    final color = readableOn(
+        isExpense ? const Color(0xFFDC2626) : const Color(0xFF059669),
+        theme.colorScheme.surface);
     final backgroundColor = isExpense
         ? const Color(0xFFDC2626).withOpacity(0.1)
         : const Color(0xFF059669).withOpacity(0.1);
@@ -285,12 +290,19 @@ class _DashboardPageState extends State<DashboardPage> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                'Top of ${DateFormat.MMMM().format(DateTime(_selectedYear, _selectedMonth))}',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.bold,
+              // The title gives way (ellipsis) so the month button always
+              // fits, even at large font sizes.
+              Flexible(
+                child: Text(
+                  'Top of ${DateFormat.MMMM().format(DateTime(_selectedYear, _selectedMonth))}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
+              const SizedBox(width: 8),
               InkWell(
                 onTap: _showMonthPicker,
                 child: Container(
@@ -362,7 +374,7 @@ class _DashboardPageState extends State<DashboardPage> {
               'Top Expenses',
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.w600,
-                color: const Color(0xFFDC2626),
+                color: const Color(0xFFDC2626).onPage(context),
               ),
             ),
           ),
@@ -376,7 +388,7 @@ class _DashboardPageState extends State<DashboardPage> {
               'Top Incomes',
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.w600,
-                color: const Color(0xFF059669),
+                color: const Color(0xFF059669).onPage(context),
               ),
             ),
           ),
@@ -390,6 +402,9 @@ class _DashboardPageState extends State<DashboardPage> {
   Widget _buildSummaryCard(
       String title, double value, IconData icon, Color color) {
     final theme = Theme.of(context);
+    color = readableOn(color, theme.colorScheme.surface);
+    final negative =
+        readableOn(const Color(0xFFDC2626), theme.colorScheme.surface);
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       padding: const EdgeInsets.all(16),
@@ -438,7 +453,7 @@ class _DashboardPageState extends State<DashboardPage> {
                   formatMoney(value, _selectedCurrencySymbol),
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.bold,
-                    color: value >= 0 ? color : const Color(0xFFDC2626),
+                    color: value >= 0 ? color : negative,
                   ),
                 ),
               ],
@@ -517,7 +532,10 @@ class _DashboardPageState extends State<DashboardPage> {
                           .format(DateTime(_selectedYear, _selectedMonth)),
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w600,
-                        color: Theme.of(context).colorScheme.primary,
+                        color: Theme.of(context)
+                            .colorScheme
+                            .primary
+                            .onPage(context),
                       ),
                     ),
                   ),
@@ -550,7 +568,10 @@ class _DashboardPageState extends State<DashboardPage> {
                       'Year $_selectedYear',
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w600,
-                        color: Theme.of(context).colorScheme.primary,
+                        color: Theme.of(context)
+                            .colorScheme
+                            .primary
+                            .onPage(context),
                       ),
                     ),
                   ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'money_format.dart';
+import 'readable_color.dart';
 import 'sembast_helper.dart';
 import 'package:currency_picker/currency_picker.dart';
 
@@ -115,6 +116,8 @@ class _PlanPageState extends State<PlanPage> {
     final amountController = TextEditingController(
         text: currentAmount > 0 ? _amountForEditing(currentAmount) : '');
     String? amountError;
+    // Set while saving so a second tap can't close the page under the sheet.
+    bool isSaving = false;
     final theme = Theme.of(context);
 
     await showModalBottomSheet(
@@ -179,35 +182,44 @@ class _PlanPageState extends State<PlanPage> {
                             shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(12)),
                           ),
-                          onPressed: () async {
-                            // Accept "1,500.50" as well as "1500.50". An empty box is
-                            // rejected rather than silently saved as 0.
-                            final amount = double.tryParse(amountController.text
-                                .trim()
-                                .replaceAll(',', ''));
-                            if (amount == null || amount < 0) {
-                              setSheetState(() =>
-                                  amountError = 'Enter an amount (0 or more)');
-                              return;
-                            }
+                          onPressed: isSaving
+                              ? null
+                              : () async {
+                                  if (isSaving) return;
+                                  // Accept "1,500.50" as well as "1500.50". An empty box is
+                                  // rejected rather than silently saved as 0.
+                                  final amount = double.tryParse(
+                                      amountController.text
+                                          .trim()
+                                          .replaceAll(',', ''));
+                                  if (amount == null || amount < 0) {
+                                    setSheetState(() => amountError =
+                                        'Enter an amount (0 or more)');
+                                    return;
+                                  }
 
-                            final data = {
-                              'monthYear': _monthYearKey,
-                              // FIX: categoryId is now a String
-                              'categoryId': categoryId,
-                              'categoryName': category[
-                                  'name'], // Store name for easier debugging/queries
-                              // Keep paisa: 2 decimal places, not whole taka.
-                              'plannedAmount':
-                                  double.parse(amount.toStringAsFixed(2)),
-                            };
+                                  isSaving = true;
+                                  setSheetState(() {});
 
-                            await SembastHelper.instance.savePlan(data);
+                                  final data = {
+                                    'monthYear': _monthYearKey,
+                                    // FIX: categoryId is now a String
+                                    'categoryId': categoryId,
+                                    'categoryName': category[
+                                        'name'], // Store name for easier debugging/queries
+                                    // Keep paisa: 2 decimal places, not whole taka.
+                                    'plannedAmount':
+                                        double.parse(amount.toStringAsFixed(2)),
+                                  };
 
-                            if (!mounted) return;
-                            Navigator.pop(context);
-                            await _loadPlanAndExpenses();
-                          },
+                                  await SembastHelper.instance.savePlan(data);
+
+                                  // Close the form if it's still open (the user may have swiped it
+                                  // away during the save), then refresh the page underneath.
+                                  if (context.mounted) Navigator.pop(context);
+                                  if (!mounted) return;
+                                  await _loadPlanAndExpenses();
+                                },
                           child: const Text(
                             'Save Budget',
                             style: TextStyle(
@@ -279,11 +291,14 @@ class _PlanPageState extends State<PlanPage> {
                                   DateFormat('MMMM yyyy')
                                       .format(_selectedMonth),
                                   style: theme.textTheme.titleLarge?.copyWith(
-                                    color: theme.colorScheme.primary,
+                                    color: theme.colorScheme.primary
+                                        .onCard(context),
                                   ),
                                 ),
                                 Icon(Icons.calendar_today,
-                                    color: theme.colorScheme.primary, size: 20),
+                                    color: theme.colorScheme.primary
+                                        .onCard(context),
+                                    size: 20),
                               ],
                             ),
                           ),
@@ -325,11 +340,12 @@ class _PlanPageState extends State<PlanPage> {
           final planned = _getPlannedAmount(categoryId);
           final actual = _getActualSpent(category['name']);
           final remaining = planned - actual;
-          final statusColor = remaining < 0
-              ? theme.colorScheme.error
-              : (remaining > 0
-                  ? const Color(0xFF059669)
-                  : theme.colorScheme.onSurface.withOpacity(0.6));
+          final statusColor = (remaining < 0
+                  ? theme.colorScheme.error
+                  : (remaining > 0
+                      ? const Color(0xFF059669)
+                      : theme.colorScheme.onSurface.withOpacity(0.6)))
+              .onCard(context);
 
           final progress = planned > 0
               ? (actual / planned).clamp(0.0, 1.0)
@@ -379,43 +395,29 @@ class _PlanPageState extends State<PlanPage> {
                       ),
                       const SizedBox(height: 8),
 
-                      // Details Row
+                      // Details Row: three equal columns whose amounts shrink
+                      // to fit, so large font sizes don't make them collide.
                       Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text('Planned', style: theme.textTheme.bodySmall),
-                              Text(
-                                  formatMoney(planned, _selectedCurrencySymbol),
-                                  style: theme.textTheme.bodyMedium
-                                      ?.copyWith(fontWeight: FontWeight.w600)),
-                            ],
+                          _detailColumn(
+                            'Planned',
+                            formatMoney(planned, _selectedCurrencySymbol),
+                            CrossAxisAlignment.start,
                           ),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.center,
-                            children: [
-                              Text('Spent', style: theme.textTheme.bodySmall),
-                              Text(formatMoney(actual, _selectedCurrencySymbol),
-                                  style: theme.textTheme.bodyMedium
-                                      ?.copyWith(fontWeight: FontWeight.w600)),
-                            ],
+                          const SizedBox(width: 8),
+                          _detailColumn(
+                            'Spent',
+                            formatMoney(actual, _selectedCurrencySymbol),
+                            CrossAxisAlignment.center,
                           ),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              Text(remaining < 0 ? 'Overspent' : 'Remaining',
-                                  style: theme.textTheme.bodySmall),
-                              Text(
-                                formatMoney(
-                                    remaining.abs(), _selectedCurrencySymbol),
-                                style: theme.textTheme.bodyMedium?.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                  color: statusColor,
-                                ),
-                              ),
-                            ],
+                          const SizedBox(width: 8),
+                          _detailColumn(
+                            remaining < 0 ? 'Overspent' : 'Remaining',
+                            formatMoney(
+                                remaining.abs(), _selectedCurrencySymbol),
+                            CrossAxisAlignment.end,
+                            color: statusColor,
                           ),
                         ],
                       ),
@@ -430,9 +432,45 @@ class _PlanPageState extends State<PlanPage> {
     );
   }
 
+  /// One of the Planned / Spent / Remaining columns on a budget row.
+  Widget _detailColumn(String label, String amount, CrossAxisAlignment align,
+      {Color? color}) {
+    final theme = Theme.of(context);
+    final alignment = switch (align) {
+      CrossAxisAlignment.start => Alignment.centerLeft,
+      CrossAxisAlignment.end => Alignment.centerRight,
+      _ => Alignment.center,
+    };
+    return Expanded(
+      child: Column(
+        crossAxisAlignment: align,
+        children: [
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: alignment,
+            child: Text(label, style: theme.textTheme.bodySmall, maxLines: 1),
+          ),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: alignment,
+            child: Text(
+              amount,
+              maxLines: 1,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+                color: color,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildSummaryRow(String label, double amount, Color color,
       {bool isBold = false}) {
     final theme = Theme.of(context);
+    color = color.onCard(context);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4.0),
       child: Row(
