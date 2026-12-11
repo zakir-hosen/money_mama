@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:currency_picker/currency_picker.dart';
+import 'readable_color.dart';
 import 'sembast_helper.dart';
 import 'category_page.dart';
 import 'theme_page.dart';
@@ -34,6 +35,20 @@ class _SettingsPageState extends State<SettingsPage> {
       _selectedCurrencyCode = currencyCode;
     });
     await SembastHelper.instance.saveCurrencyCode(currencyCode);
+  }
+
+  /// Some themes draw this button's text in their dark brand colour on a dark
+  /// button, or pale yellow on a light one; keep the currency code readable.
+  ButtonStyle _currencyButtonStyle(BuildContext context) {
+    final theme = Theme.of(context);
+    final themed = theme.elevatedButtonTheme.style;
+    final background = themed?.backgroundColor?.resolve({}) ??
+        theme.colorScheme.surfaceContainerLow;
+    final foreground =
+        themed?.foregroundColor?.resolve({}) ?? theme.colorScheme.primary;
+    return ElevatedButton.styleFrom(
+      foregroundColor: readableOn(foreground, background, minContrast: 4.5),
+    );
   }
 
   void _navigateToCategoryPage() {
@@ -96,6 +111,7 @@ class _SettingsPageState extends State<SettingsPage> {
               title: const Text('Currency'),
               trailing: ElevatedButton(
                 onPressed: _showCurrencyPicker,
+                style: _currencyButtonStyle(context),
                 child: Text(_selectedCurrencyCode),
               ),
             ),

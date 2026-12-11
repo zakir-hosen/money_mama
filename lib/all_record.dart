@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'money_format.dart';
+import 'readable_color.dart';
 import 'sembast_helper.dart';
 import 'settings_page.dart';
 import 'package:currency_picker/currency_picker.dart';
@@ -97,6 +98,9 @@ class _AllRecordPageState extends State<AllRecordPage> {
       text: record == null ? '' : _amountForEditing((record['amount'] as num).toDouble()),
     );
     String? amountError;
+    // Set while a save is running so a second tap can't save the record again
+    // or close the page underneath the form.
+    bool isSaving = false;
     DateTime selectedDate = record != null ? DateTime.parse(record['date']) : DateTime.now();
     String? note = record?['note'] ?? '';
     final noteController = TextEditingController(text: note);
@@ -311,7 +315,8 @@ class _AllRecordPageState extends State<AllRecordPage> {
                         ),
                         elevation: 2,
                       ),
-                      onPressed: () async {
+                      onPressed: isSaving ? null : () async {
+                        if (isSaving) return;
                         // Accept "1,250.50" as well as "1250.50".
                         final amount = double.tryParse(
                             amountController.text.trim().replaceAll(',', ''));
@@ -319,6 +324,9 @@ class _AllRecordPageState extends State<AllRecordPage> {
                           setSheetState(() => amountError = 'Enter an amount greater than 0');
                           return;
                         }
+
+                        isSaving = true;
+                        setSheetState(() {});
 
                         final data = {
                           // Keep paisa: store to 2 decimal places, not whole taka.
@@ -350,8 +358,10 @@ class _AllRecordPageState extends State<AllRecordPage> {
                           );
                         }
 
+                        // Close the form if it's still open (the user may have swiped it
+                        // away during the save), then refresh the page underneath.
+                        if (context.mounted) Navigator.pop(context);
                         if (!mounted) return;
-                        Navigator.pop(context);
                         await _loadInitialData();
                       },
                       child: Text(
@@ -508,9 +518,10 @@ class _AllRecordPageState extends State<AllRecordPage> {
                   style: TextStyle(
                     fontSize: 22, // Reduced from 24 to 22
                     fontWeight: FontWeight.bold,
-                    color: _balance >= 0
-                        ? const Color(0xFF059669)
-                        : const Color(0xFFDC2626),
+                    color: (_balance >= 0
+                            ? const Color(0xFF059669)
+                            : const Color(0xFFDC2626))
+                        .onSurface(context),
                   ),
                   overflow: TextOverflow.ellipsis,
                   maxLines: 1,
@@ -588,9 +599,10 @@ class _AllRecordPageState extends State<AllRecordPage> {
                 final note = record['note'] ?? '';
 
                 final isIncome = type == 'Income';
-                final color = isIncome
-                    ? const Color(0xFF059669)
-                    : const Color(0xFFDC2626);
+                final color = (isIncome
+                        ? const Color(0xFF059669)
+                        : const Color(0xFFDC2626))
+                    .onSurface(context);
 
                 return Dismissible(
                   key: ValueKey(record['id']),
@@ -714,6 +726,7 @@ class _AllRecordPageState extends State<AllRecordPage> {
 
   // And update the _buildBalanceTile method:
   Widget _buildBalanceTile(String label, double amount, Color color, IconData icon) {
+    color = color.onSurface(context);
     return Expanded(
       child: Column(
         mainAxisSize: MainAxisSize.min,
