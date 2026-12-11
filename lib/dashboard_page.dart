@@ -60,7 +60,13 @@ class _DashboardPageState extends State<DashboardPage> {
 
   void _showMonthPicker() {
     int pickerYear = _selectedYear;
-    final thisYear = DateTime.now().year;
+    // Allow moving forward to the latest year that has records (some records
+    // are dated ahead), and never less than the current year.
+    final latestYear = [
+      DateTime.now().year,
+      ...[..._expenses, ..._incomes].map(
+          (r) => DateTime.tryParse(r['date']?.toString() ?? '')?.year ?? 0),
+    ].reduce((a, b) => a > b ? a : b);
     showDialog(
       context: context,
       builder: (BuildContext dialogContext) {
@@ -80,7 +86,7 @@ class _DashboardPageState extends State<DashboardPage> {
                   IconButton(
                     tooltip: 'Next year',
                     icon: const Icon(Icons.chevron_right),
-                    onPressed: pickerYear >= thisYear
+                    onPressed: pickerYear >= latestYear
                         ? null
                         : () => setDialogState(() => pickerYear++),
                   ),
