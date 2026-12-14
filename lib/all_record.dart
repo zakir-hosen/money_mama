@@ -330,11 +330,13 @@ class _AllRecordPageState extends State<AllRecordPage> {
                       ),
                       onPressed: isSaving ? null : () async {
                         if (isSaving) return;
-                        // Accept "1,250.50" as well as "1250.50".
-                        final amount = double.tryParse(
-                            amountController.text.trim().replaceAll(',', ''));
+                        final amount = parseAmount(amountController.text);
                         if (amount == null || amount <= 0) {
                           setSheetState(() => amountError = 'Enter an amount greater than 0');
+                          return;
+                        }
+                        if (amount > maxAmount) {
+                          setSheetState(() => amountError = amountTooLargeMessage);
                           return;
                         }
 
@@ -342,8 +344,7 @@ class _AllRecordPageState extends State<AllRecordPage> {
                         setSheetState(() {});
 
                         final data = {
-                          // Keep paisa: store to 2 decimal places, not whole taka.
-                          'amount': double.parse(amount.toStringAsFixed(2)),
+                          'amount': amount,
                           'category': selectedCategory,
                           'note': noteController.text.trim(),
                           'date': selectedDate.toIso8601String(),

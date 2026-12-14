@@ -7,6 +7,7 @@ import 'package:sembast_sqflite/sembast_sqflite.dart';
 import 'package:sqflite/sqflite.dart' as sqflite;
 import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart';
+import 'backup_validator.dart';
 import 'home_widget_sync.dart';
 
 class SembastHelper {
@@ -429,7 +430,9 @@ class SembastHelper {
   }
 
   /// Imports data from a map into the database, overwriting existing records.
+  /// Throws a [FormatException], changing nothing, if the backup is damaged.
   Future<void> importDatabase(Map<String, dynamic> data) async {
+    validateBackup(data);
     final db = await database;
 
     await db.transaction((txn) async {

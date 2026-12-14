@@ -186,15 +186,18 @@ class _PlanPageState extends State<PlanPage> {
                               ? null
                               : () async {
                                   if (isSaving) return;
-                                  // Accept "1,500.50" as well as "1500.50". An empty box is
-                                  // rejected rather than silently saved as 0.
-                                  final amount = double.tryParse(
-                                      amountController.text
-                                          .trim()
-                                          .replaceAll(',', ''));
+                                  // An empty box is rejected rather than
+                                  // silently saved as 0.
+                                  final amount =
+                                      parseAmount(amountController.text);
                                   if (amount == null || amount < 0) {
                                     setSheetState(() => amountError =
                                         'Enter an amount (0 or more)');
+                                    return;
+                                  }
+                                  if (amount > maxAmount) {
+                                    setSheetState(() =>
+                                        amountError = amountTooLargeMessage);
                                     return;
                                   }
 
@@ -207,9 +210,7 @@ class _PlanPageState extends State<PlanPage> {
                                     'categoryId': categoryId,
                                     'categoryName': category[
                                         'name'], // Store name for easier debugging/queries
-                                    // Keep paisa: 2 decimal places, not whole taka.
-                                    'plannedAmount':
-                                        double.parse(amount.toStringAsFixed(2)),
+                                    'plannedAmount': amount,
                                   };
 
                                   await SembastHelper.instance.savePlan(data);
@@ -368,10 +369,14 @@ class _PlanPageState extends State<PlanPage> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text(
-                            category['name'],
-                            style: theme.textTheme.titleMedium,
+                          // A long name wraps, so the edit icon stays visible.
+                          Expanded(
+                            child: Text(
+                              category['name'],
+                              style: theme.textTheme.titleMedium,
+                            ),
                           ),
+                          const SizedBox(width: 8),
                           Icon(Icons.edit,
                               size: 18,
                               color:
