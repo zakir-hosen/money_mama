@@ -110,7 +110,7 @@ class _BackupRestorePageState extends State<BackupRestorePage> {
         await _applyRestoredSettings();
         _showSnackBar('Data restored from the automatic local backup.');
       } else {
-        _showSnackBar('Automatic local restore failed. Backup file not found.', isError: true);
+        _showSnackBar('Restore failed: the automatic backup was not found or is damaged. Your data was not changed.', isError: true);
       }
     } catch (e) {
       _showSnackBar('An unexpected error occurred: ${e.toString()}', isError: true);
@@ -193,7 +193,7 @@ class _BackupRestorePageState extends State<BackupRestorePage> {
         await _applyRestoredSettings();
         _showSnackBar('Data restored from the chosen file.');
       } else {
-        _showSnackBar('Restore from file failed. Check file format.', isError: true);
+        _showSnackBar('Restore failed: this file is damaged or is not a Money Mama backup. Your data was not changed.', isError: true);
       }
 
     } catch (e) {
