@@ -16,7 +16,6 @@ class _DashboardPageState extends State<DashboardPage> {
   late Future<Map<String, dynamic>> _dataFuture;
 
   String _selectedCurrencySymbol = '৳';
-  String _selectedCurrencyCode = 'BDT';
   int _selectedMonth = DateTime.now().month;
   int _selectedYear = DateTime.now().year;
 
@@ -36,7 +35,6 @@ class _DashboardPageState extends State<DashboardPage> {
 
     if (mounted && currency != null) {
       setState(() {
-        _selectedCurrencyCode = currency.code;
         _selectedCurrencySymbol = currency.symbol;
       });
     }
@@ -178,8 +176,8 @@ class _DashboardPageState extends State<DashboardPage> {
         isExpense ? const Color(0xFFDC2626) : const Color(0xFF059669),
         theme.colorScheme.surface);
     final backgroundColor = isExpense
-        ? const Color(0xFFDC2626).withOpacity(0.1)
-        : const Color(0xFF059669).withOpacity(0.1);
+        ? const Color(0xFFDC2626).withValues(alpha: 0.1)
+        : const Color(0xFF059669).withValues(alpha: 0.1);
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
@@ -188,11 +186,11 @@ class _DashboardPageState extends State<DashboardPage> {
         color: theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: theme.colorScheme.outline.withOpacity(0.2),
+          color: theme.colorScheme.outline.withValues(alpha: 0.2),
         ),
         boxShadow: [
           BoxShadow(
-            color: theme.colorScheme.shadow.withOpacity(0.05),
+            color: theme.colorScheme.shadow.withValues(alpha: 0.05),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -243,7 +241,7 @@ class _DashboardPageState extends State<DashboardPage> {
                   child: LinearProgressIndicator(
                     value: progress,
                     minHeight: 8,
-                    backgroundColor: theme.colorScheme.outline.withOpacity(0.1),
+                    backgroundColor: theme.colorScheme.outline.withValues(alpha: 0.1),
                     valueColor: AlwaysStoppedAnimation<Color>(color),
                   ),
                 ),
@@ -252,7 +250,7 @@ class _DashboardPageState extends State<DashboardPage> {
               Text(
                 '${(progress * 100).toStringAsFixed(0)}%',
                 style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurface.withOpacity(0.6),
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
                 ),
               ),
             ],
@@ -315,7 +313,7 @@ class _DashboardPageState extends State<DashboardPage> {
                       color: Theme.of(context)
                           .colorScheme
                           .outline
-                          .withOpacity(0.3),
+                          .withValues(alpha: 0.3),
                     ),
                   ),
                   child: Row(
@@ -341,7 +339,7 @@ class _DashboardPageState extends State<DashboardPage> {
               color: Theme.of(context).colorScheme.surface,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
-                color: Theme.of(context).colorScheme.outline.withOpacity(0.2),
+                color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
               ),
             ),
             child: Column(
@@ -412,11 +410,11 @@ class _DashboardPageState extends State<DashboardPage> {
         color: theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: theme.colorScheme.outline.withOpacity(0.2),
+          color: theme.colorScheme.outline.withValues(alpha: 0.2),
         ),
         boxShadow: [
           BoxShadow(
-            color: theme.colorScheme.shadow.withOpacity(0.05),
+            color: theme.colorScheme.shadow.withValues(alpha: 0.05),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -428,7 +426,7 @@ class _DashboardPageState extends State<DashboardPage> {
             width: 48,
             height: 48,
             decoration: BoxDecoration(
-              color: color.withOpacity(0.1),
+              color: color.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(
@@ -445,7 +443,7 @@ class _DashboardPageState extends State<DashboardPage> {
                 Text(
                   title,
                   style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurface.withOpacity(0.7),
+                    color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -467,7 +465,7 @@ class _DashboardPageState extends State<DashboardPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.background,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: AppBar(
         title: const Text('Dashboard'),
         centerTitle: true,

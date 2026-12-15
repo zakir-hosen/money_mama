@@ -6,8 +6,8 @@ import 'auto_backup.dart';
 import 'main.dart' show themeNotifier;
 import 'sembast_helper.dart';
 import 'theme_manager.dart' show moneyMamaThemeKey;
-import 'dart:typed_data'; // NEW: Required for Uint8List (raw file bytes)
-import 'package:file_picker/file_picker.dart'; // NEW: For showing platform dialogs
+import 'dart:typed_data';
+import 'package:file_picker/file_picker.dart';
 
 class BackupRestorePage extends StatefulWidget {
   const BackupRestorePage({super.key});
@@ -252,7 +252,6 @@ class _BackupRestorePageState extends State<BackupRestorePage> {
     final isBusy = _isAutoLocalBackingUp || _isAutoLocalRestoring ||
         _isExportingSpecific || _isImportingSpecific || _isBackingUpNow;
 
-    // final isDarkMode = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
@@ -408,7 +407,7 @@ class _BackupRestorePageState extends State<BackupRestorePage> {
 
           const SizedBox(height: 24),
 
-          // CARD 2: Automatic App-Managed Local Backup/Restore (FIXED LOCATION)
+          // CARD 2: Backup inside the app's private folder.
           Card(
             elevation: 4,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),

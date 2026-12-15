@@ -1,7 +1,8 @@
 import 'dart:async';
 import 'dart:convert'; // Required for JSON encoding/decoding
 import 'dart:io'; // Required for File access
-import 'dart:typed_data'; // NEW: Required for Uint8List for file export
+import 'dart:typed_data';
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:sembast/sembast.dart';
 import 'package:sembast_sqflite/sembast_sqflite.dart';
 import 'package:sqflite/sqflite.dart' as sqflite;
@@ -95,16 +96,6 @@ class SembastHelper {
     await _updateTotal('totalExpense', (data['amount'] as num).toDouble());
     return await _expenseStore.add(db, data);
   }
-
-  // Future<List<RecordSnapshot<int, Map<String, dynamic>>>> getExpenses() async {
-  //   final db = await database;
-  //   return await _expenseStore.find(db,
-  //       finder: Finder(sortOrders: [
-  //         SortOrder('date', false), // latest first
-  //       ]));
-  // }
-
-  // added  new plan store so comment it fully
 
   Future<int> updateExpense(int key, Map<String, dynamic> data) async {
     final db = await database;
@@ -509,7 +500,7 @@ class SembastHelper {
   // Local File Integration (Fixed App Location & User-Chosen Location)
   // ====================
 
-  /// **NEW/CRITICAL:** Exports all database data as raw bytes (Uint8List).
+  /// Exports all database data as raw bytes (Uint8List).
   /// This method is required by the `file_picker` package's `saveFile()`
   /// function on mobile platforms for the user-chosen export.
   Future<Uint8List?> getExportDataAsBytes() async {
@@ -520,7 +511,7 @@ class SembastHelper {
       // Convert the string to UTF-8 bytes
       return Uint8List.fromList(utf8.encode(jsonContent));
     } catch (e) {
-      print('Error encoding data for byte export: $e');
+      debugPrint('Error encoding data for byte export: $e');
       return null;
     }
   }
@@ -538,7 +529,7 @@ class SembastHelper {
 
       return file.path;
     } catch (e) {
-      print('Error during fixed local backup: $e');
+      debugPrint('Error during fixed local backup: $e');
       return null;
     }
   }
@@ -548,7 +539,7 @@ class SembastHelper {
     try {
       final file = await _localFile;
       if (!await file.exists()) {
-        print('Local backup file not found at expected location.');
+        debugPrint('Local backup file not found at expected location.');
         return false;
       }
 
@@ -563,10 +554,10 @@ class SembastHelper {
 
       return true;
     } on FormatException catch (e) {
-      print('Error parsing fixed local backup JSON: $e');
+      debugPrint('Error parsing fixed local backup JSON: $e');
       return false;
     } catch (e) {
-      print('Error during fixed local restore: $e');
+      debugPrint('Error during fixed local restore: $e');
       return false;
     }
   }
@@ -582,26 +573,26 @@ class SembastHelper {
       final file = File(filePath);
       await file.writeAsBytes(dataBytes, flush: true);
 
-      print('Database exported to: $filePath');
+      debugPrint('Database exported to: $filePath');
       return filePath;
     } catch (e) {
-      print('Error during specific file export: $e');
+      debugPrint('Error during specific file export: $e');
       return null;
     }
   }
 
-  /// Imports database from a specific file path provided by the user/UI (NEW).
+  /// Imports database from a specific file path provided by the user/UI.
   /// This allows the user to select any file for 'Open File' functionality.
   Future<bool> importFromSpecificFile(String filePath) async {
     try {
       if (filePath.isEmpty) {
-        print('Error: File path cannot be empty for import.');
+        debugPrint('Error: File path cannot be empty for import.');
         return false;
       }
 
       final file = File(filePath);
       if (!await file.exists()) {
-        print('Specified backup file not found at path: $filePath');
+        debugPrint('Specified backup file not found at path: $filePath');
         return false;
       }
 
@@ -616,10 +607,10 @@ class SembastHelper {
 
       return true;
     } on FormatException catch (e) {
-      print('Error parsing backup JSON from specific file: $e');
+      debugPrint('Error parsing backup JSON from specific file: $e');
       return false;
     } catch (e) {
-      print('Error during specific file import: $e');
+      debugPrint('Error during specific file import: $e');
       return false;
     }
   }

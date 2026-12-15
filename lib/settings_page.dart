@@ -140,9 +140,9 @@ class _SettingsPageState extends State<SettingsPage> {
                   onChanged: _onHideWidgetAmountsChanged,
                 ),
                 if (_canAddWidget)
-                  ListTile(
-                    title: const Text('Add widget to home screen'),
-                    trailing: const Icon(Icons.add_to_home_screen),
+                  const ListTile(
+                    title: Text('Add widget to home screen'),
+                    trailing: Icon(Icons.add_to_home_screen),
                     onTap: HomeWidgetSync.addToHomeScreen,
                   ),
               ],

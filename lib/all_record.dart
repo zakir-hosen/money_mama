@@ -5,7 +5,6 @@ import 'money_format.dart';
 import 'readable_color.dart';
 import 'home_widget_sync.dart';
 import 'sembast_helper.dart';
-import 'settings_page.dart';
 import 'package:currency_picker/currency_picker.dart';
 
 class AllRecordPage extends StatefulWidget {
@@ -20,7 +19,6 @@ class _AllRecordPageState extends State<AllRecordPage> {
   List<Map<String, dynamic>> _expenses = [];
   bool _showBalanceCard = true;
   String _selectedCurrencySymbol = '৳';
-  String _selectedCurrencyCode = 'BDT';
 
   final ScrollController _scrollController = ScrollController();
 
@@ -76,7 +74,6 @@ class _AllRecordPageState extends State<AllRecordPage> {
     final currency = CurrencyService().findByCode(currencyCode);
     if (mounted && currency != null) {
       setState(() {
-        _selectedCurrencyCode = currency.code;
         _selectedCurrencySymbol = currency.symbol;
       });
     }
@@ -226,7 +223,10 @@ class _AllRecordPageState extends State<AllRecordPage> {
                     const SizedBox(height: 20),
 
                     DropdownButtonFormField<String>(
-                      value: selectedCategory,
+                      // Rebuilt when the type changes, which clears the
+                      // category (the lists differ).
+                      key: ValueKey(currentType),
+                      initialValue: selectedCategory,
                       decoration: InputDecoration(
                         labelText: 'Category (Optional)',
                         border: OutlineInputBorder(
@@ -482,10 +482,9 @@ class _AllRecordPageState extends State<AllRecordPage> {
     allRecords.sort((a, b) =>
         DateTime.parse(b['date']).compareTo(DateTime.parse(a['date'])));
 
-    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.background,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: AppBar(
         title: const Text("All Records"),
         centerTitle: true,
@@ -507,11 +506,11 @@ class _AllRecordPageState extends State<AllRecordPage> {
           color: Theme.of(context).colorScheme.surface,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: Theme.of(context).colorScheme.outline.withOpacity(0.2),
+            color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
           ),
           boxShadow: [
             BoxShadow(
-              color: Theme.of(context).colorScheme.shadow.withOpacity(0.05),
+              color: Theme.of(context).colorScheme.shadow.withValues(alpha: 0.05),
               blurRadius: 10,
               offset: const Offset(0, 4),
             ),
@@ -554,7 +553,7 @@ class _AllRecordPageState extends State<AllRecordPage> {
                     Container(
                       height: 20, // Reduced from 30 to 20
                       width: 1,
-                      color: Theme.of(context).colorScheme.outline.withOpacity(0.3),
+                      color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.3),
                     ),
                     _buildBalanceTile(
                       "Expense",
@@ -670,7 +669,7 @@ class _AllRecordPageState extends State<AllRecordPage> {
                       color: Theme.of(context).colorScheme.surface,
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                        color: Theme.of(context).colorScheme.outline.withOpacity(0.2),
+                        color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
                       ),
                     ),
                     child: ListTile(
@@ -679,7 +678,7 @@ class _AllRecordPageState extends State<AllRecordPage> {
                         width: 48,
                         height: 48,
                         decoration: BoxDecoration(
-                          color: color.withOpacity(0.1),
+                          color: color.withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Icon(

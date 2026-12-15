@@ -1,18 +1,11 @@
 import 'package:flutter/material.dart';
-// Note: Provider is not needed here if using ValueNotifier, but is kept for context
-// import 'package:provider/provider.dart';
-import 'sembast_helper.dart'; // Assumed dependency
+import 'sembast_helper.dart';
 import 'auto_backup.dart';
 import 'home_widget_sync.dart';
-import 'main_page.dart'; // Import the entry point with the BottomNavBar
-import 'theme_manager.dart'; // Import the new theme manager
+import 'main_page.dart';
+import 'theme_manager.dart';
 
-// --- State Management using ValueNotifier ---
-// Assuming these constants are defined in theme_manager.dart
-// const String systemThemeKey = 'system';
-// const String lightThemeKey = 'light_teal';
-// const String darkThemeKey = 'dark_indigo';
-// ThemeData getThemeData(String key);
+// The chosen theme's key; changing it restyles the whole app.
 final ValueNotifier<String> themeNotifier = ValueNotifier<String>(moneyMamaThemeKey);
 
 void main() async {
@@ -83,7 +76,7 @@ builder: (_, themeName, __) {
    theme: lightTheme,
   darkTheme: darkTheme,
  themeMode: ThemeMode.system, // Let the builder or system handle the mode
-  // CRITICAL FIX: Use the builder to wrap the entire app with the custom theme.
+  // Use the builder to wrap the entire app with the custom theme.
   // This ensures all pages, routes, and overlays inherit the custom theme.
   builder: (BuildContext context, Widget? child) {
   final Brightness systemBrightness =

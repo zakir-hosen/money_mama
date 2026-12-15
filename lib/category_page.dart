@@ -270,7 +270,7 @@ class _CategoryPageState extends State<CategoryPage> {
         onPressed: _addCategory,
         backgroundColor: theme.floatingActionButtonTheme.backgroundColor, // Use theme's FAB background color
         foregroundColor: theme.floatingActionButtonTheme.foregroundColor, // Use theme's FAB foreground color
-        child: Icon(Icons.add),
+        child: const Icon(Icons.add),
       ),
     );
   }
