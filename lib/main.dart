@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 // Note: Provider is not needed here if using ValueNotifier, but is kept for context
 // import 'package:provider/provider.dart';
 import 'sembast_helper.dart'; // Assumed dependency
+import 'auto_backup.dart';
 import 'home_widget_sync.dart';
 import 'main_page.dart'; // Import the entry point with the BottomNavBar
 import 'theme_manager.dart'; // Import the new theme manager
@@ -22,6 +23,8 @@ void main() async {
   // numbers up to date (a new month may have started since the last run).
   HomeWidgetSync.listenForAddButton();
   HomeWidgetSync.schedule();
+  // Daily backup to Download/Money Mama; runs alongside start-up.
+  AutoBackup.runIfDue();
   runApp(const MyApp());
 }
 
@@ -33,9 +36,14 @@ class MyApp extends StatefulWidget {
 }
 
 class _MyAppState extends State<MyApp> {
-  // Coming back to the app may be in a new month; refresh the widget.
-  late final AppLifecycleListener _lifecycle =
-      AppLifecycleListener(onResume: HomeWidgetSync.schedule);
+  // Coming back to the app may be in a new month or day: refresh the widget
+  // and make the daily backup if it's due.
+  late final AppLifecycleListener _lifecycle = AppLifecycleListener(
+    onResume: () {
+      HomeWidgetSync.schedule();
+      AutoBackup.runIfDue();
+    },
+  );
 
   @override
   void initState() {
