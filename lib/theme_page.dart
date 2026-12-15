@@ -152,12 +152,12 @@ class ThemePage extends StatelessWidget {
   }
 
   Widget _buildThemeCard(
-      BuildContext context,
-      String title,
-      String themeKey,
-      Color backgroundColor,
-      Color textColor,
-      ) {
+    BuildContext context,
+    String title,
+    String themeKey,
+    Color backgroundColor,
+    Color textColor,
+  ) {
     return Card(
       color: backgroundColor,
       child: ListTile(
@@ -175,14 +175,14 @@ class ThemePage extends StatelessWidget {
         trailing: ValueListenableBuilder<String>(
           valueListenable: themeNotifier,
           builder: (_, currentTheme, __) {
-            return Radio<String>(
-              value: themeKey,
+            return RadioGroup<String>(
               groupValue: currentTheme,
               onChanged: (String? value) {
                 if (value != null) {
                   _saveTheme(value);
                 }
               },
+              child: Radio<String>(value: themeKey),
             );
           },
         ),

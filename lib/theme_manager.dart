@@ -19,7 +19,8 @@ const String forestNightThemeKey = 'forestNight';
 const String crimsonNightThemeKey = 'crimsonNight';
 const String deepPurpleThemeKey = 'deepPurple';
 const String charcoalGreyThemeKey = 'charcoalGrey';
-const String moneyMamaThemeKey = 'moneyMama'; // brand theme, matches the app icon
+const String moneyMamaThemeKey =
+    'moneyMama'; // brand theme, matches the app icon
 const String systemThemeKey = 'system';
 
 ThemeData getThemeData(String themeKey) {
@@ -55,11 +56,11 @@ ThemeData getThemeData(String themeKey) {
     case midnightBlueThemeKey:
       return _buildMidnightBlueTheme(); // You'll create this function
     case forestNightThemeKey:
-      return _buildForestNightTheme();   // You'll create this function
+      return _buildForestNightTheme(); // You'll create this function
     case crimsonNightThemeKey:
-      return _buildCrimsonNightTheme();  // You'll create this function
+      return _buildCrimsonNightTheme(); // You'll create this function
     case deepPurpleThemeKey:
-      return _buildDeepPurpleTheme();    // You'll create this function
+      return _buildDeepPurpleTheme(); // You'll create this function
     case charcoalGreyThemeKey:
       return _buildCharcoalGreyTheme();
     case systemThemeKey:
@@ -347,7 +348,8 @@ ThemeData _buildOceanTheme() {
 ThemeData _buildAquaTheme() {
   return ThemeData(
     useMaterial3: true,
-    colorScheme: const ColorScheme.light( // Or .dark depending on your theme
+    colorScheme: const ColorScheme.light(
+      // Or .dark depending on your theme
       primary: Color(0xFF00BCD4), // Aqua primary color
       onPrimary: Colors.white,
       secondary: Color(0xFF00ACC1), // Lighter Aqua accent
@@ -391,7 +393,8 @@ ThemeData _buildAquaTheme() {
 ThemeData _buildDarkGreenTheme() {
   return ThemeData(
     useMaterial3: true,
-    colorScheme: const ColorScheme.dark( // Or .light depending on your preference
+    colorScheme: const ColorScheme.dark(
+      // Or .light depending on your preference
       primary: Color(0xFF1B5E20), // Dark Green primary
       onPrimary: Colors.white,
       secondary: Color(0xFF388E3C), // A slightly lighter green for accent
@@ -412,7 +415,8 @@ ThemeData _buildDarkGreenTheme() {
       ),
       iconTheme: IconThemeData(color: Colors.white),
     ),
-    scaffoldBackgroundColor: const Color(0xFF184E21), // A slightly darker green background
+    scaffoldBackgroundColor:
+        const Color(0xFF184E21), // A slightly darker green background
     cardColor: const Color(0xFF276E30), // Darker green for cards
     dividerColor: const Color(0xFF388E3C),
     textTheme: const TextTheme(
@@ -438,6 +442,7 @@ ThemeData _buildDarkGreenTheme() {
     // Define other theme properties as needed (e.g., floatingActionButtonTheme, etc.)
   );
 }
+
 ThemeData _buildLightYellowTheme() {
   return ThemeData(
     useMaterial3: true,
@@ -496,6 +501,7 @@ ThemeData _buildLightYellowTheme() {
     // ),
   );
 }
+
 // Placeholder for your other dark themes
 ThemeData _buildDarkBlueTheme() {
   return ThemeData(
@@ -748,6 +754,7 @@ ThemeData _buildCoralSunsetTheme() {
     ),
   );
 }
+
 ThemeData _buildMidnightBlueTheme() {
   return ThemeData(
     useMaterial3: true,
@@ -797,6 +804,7 @@ ThemeData _buildMidnightBlueTheme() {
     ),
   );
 }
+
 ThemeData _buildCrimsonNightTheme() {
   return ThemeData(
     useMaterial3: true,
@@ -837,6 +845,7 @@ ThemeData _buildCrimsonNightTheme() {
     ),
   );
 }
+
 ThemeData _buildForestNightTheme() {
   return ThemeData(
     useMaterial3: true,
@@ -877,6 +886,7 @@ ThemeData _buildForestNightTheme() {
     ),
   );
 }
+
 ThemeData _buildDeepPurpleTheme() {
   return ThemeData(
     useMaterial3: true,
@@ -917,6 +927,7 @@ ThemeData _buildDeepPurpleTheme() {
     ),
   );
 }
+
 ThemeData _buildCharcoalGreyTheme() {
   return ThemeData(
     useMaterial3: true,

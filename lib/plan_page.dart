@@ -73,7 +73,7 @@ class _PlanPageState extends State<PlanPage> {
     }
   }
 
-  // FIX: Change categoryId type to String, as category IDs are stored as Strings (names) in Sembast.
+  // Category ids are strings (the category's name when it was made).
   double _getPlannedAmount(String categoryId) {
     final plan = _plans.firstWhere(
       (p) => p['categoryId'] == categoryId,
@@ -110,7 +110,6 @@ class _PlanPageState extends State<PlanPage> {
   }
 
   Future<void> _showBudgetInput(Map<String, dynamic> category) async {
-    // FIX: Cast category ID to String (category name) as per SembastHelper setup.
     final categoryId = category['id'] as String;
     final currentAmount = _getPlannedAmount(categoryId);
     final amountController = TextEditingController(
@@ -159,8 +158,9 @@ class _PlanPageState extends State<PlanPage> {
                               decimal: true),
                           autofocus: true,
                           onChanged: (_) {
-                            if (amountError != null)
+                            if (amountError != null) {
                               setSheetState(() => amountError = null);
+                            }
                           },
                           decoration: InputDecoration(
                             labelText: 'Monthly Budget',
@@ -170,7 +170,7 @@ class _PlanPageState extends State<PlanPage> {
                             border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(12)),
                             filled: true,
-                            fillColor: theme.colorScheme.background,
+                            fillColor: theme.colorScheme.surface,
                           ),
                         ),
                         const SizedBox(height: 24),
@@ -206,7 +206,6 @@ class _PlanPageState extends State<PlanPage> {
 
                                   final data = {
                                     'monthYear': _monthYearKey,
-                                    // FIX: categoryId is now a String
                                     'categoryId': categoryId,
                                     'categoryName': category[
                                         'name'], // Store name for easier debugging/queries
@@ -336,7 +335,6 @@ class _PlanPageState extends State<PlanPage> {
           }
 
           final category = _expenseCategories[index - 1];
-          // FIX: Cast category ID to String
           final categoryId = category['id'] as String;
           final planned = _getPlannedAmount(categoryId);
           final actual = _getActualSpent(category['name']);
@@ -345,7 +343,7 @@ class _PlanPageState extends State<PlanPage> {
                   ? theme.colorScheme.error
                   : (remaining > 0
                       ? const Color(0xFF059669)
-                      : theme.colorScheme.onSurface.withOpacity(0.6)))
+                      : theme.colorScheme.onSurface.withValues(alpha: 0.6)))
               .onCard(context);
 
           final progress = planned > 0
@@ -379,8 +377,8 @@ class _PlanPageState extends State<PlanPage> {
                           const SizedBox(width: 8),
                           Icon(Icons.edit,
                               size: 18,
-                              color:
-                                  theme.colorScheme.onSurface.withOpacity(0.7)),
+                              color: theme.colorScheme.onSurface
+                                  .withValues(alpha: 0.7)),
                         ],
                       ),
                       const SizedBox(height: 8),
@@ -389,7 +387,7 @@ class _PlanPageState extends State<PlanPage> {
                       LinearProgressIndicator(
                         value: progress,
                         backgroundColor:
-                            theme.colorScheme.outline.withOpacity(0.5),
+                            theme.colorScheme.outline.withValues(alpha: 0.5),
                         valueColor: AlwaysStoppedAnimation<Color>(
                           remaining < 0
                               ? theme.colorScheme.error

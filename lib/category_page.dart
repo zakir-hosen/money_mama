@@ -42,21 +42,29 @@ class _CategoryPageState extends State<CategoryPage> {
           style: theme.textTheme.bodyLarge, // Use theme's body text style
           decoration: InputDecoration(
             hintText: "Category Name",
-            hintStyle: theme.textTheme.bodyMedium, // Use theme's hint text style
+            hintStyle:
+                theme.textTheme.bodyMedium, // Use theme's hint text style
             border: OutlineInputBorder(
-              borderSide: BorderSide(color: theme.dividerColor), // Use theme's divider color
+              borderSide: BorderSide(
+                  color: theme.dividerColor), // Use theme's divider color
             ),
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: Text("Cancel", style: TextStyle(color: theme.colorScheme.secondary)),
+            child: Text("Cancel",
+                style: TextStyle(color: theme.colorScheme.secondary)),
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(context, controller.text.trim()),
-            style: ElevatedButton.styleFrom(backgroundColor: theme.primaryColor), // Use theme's primary color
-            child: Text("Add", style: TextStyle(color: theme.colorScheme.onPrimary)), // Use theme's onPrimary color
+            style: ElevatedButton.styleFrom(
+                backgroundColor:
+                    theme.primaryColor), // Use theme's primary color
+            child: Text("Add",
+                style: TextStyle(
+                    color: theme
+                        .colorScheme.onPrimary)), // Use theme's onPrimary color
           ),
         ],
       ),
@@ -97,12 +105,15 @@ class _CategoryPageState extends State<CategoryPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: Text("Cancel", style: TextStyle(color: theme.colorScheme.secondary)),
+            child: Text("Cancel",
+                style: TextStyle(color: theme.colorScheme.secondary)),
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(context, controller.text.trim()),
-            style: ElevatedButton.styleFrom(backgroundColor: theme.primaryColor),
-            child: Text("Save", style: TextStyle(color: theme.colorScheme.onPrimary)),
+            style:
+                ElevatedButton.styleFrom(backgroundColor: theme.primaryColor),
+            child: Text("Save",
+                style: TextStyle(color: theme.colorScheme.onPrimary)),
           ),
         ],
       ),
@@ -110,7 +121,8 @@ class _CategoryPageState extends State<CategoryPage> {
 
     if (result != null && result.isNotEmpty && result != category['name']) {
       final type = category['type'] as String? ?? _selectedType;
-      if (await _sembastHelper.categoryNameExists(result, type, exceptKey: category['id'])) {
+      if (await _sembastHelper.categoryNameExists(result, type,
+          exceptKey: category['id'])) {
         _showMessage('$type category "$result" already exists.');
         return;
       }
@@ -122,7 +134,8 @@ class _CategoryPageState extends State<CategoryPage> {
 
   void _showMessage(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> _deleteCategory(String id) async {
@@ -196,11 +209,14 @@ class _CategoryPageState extends State<CategoryPage> {
     final filtered = _filteredCategories;
 
     return Scaffold(
-      backgroundColor: theme.scaffoldBackgroundColor, // Use theme's scaffold background color
+      backgroundColor: theme
+          .scaffoldBackgroundColor, // Use theme's scaffold background color
       appBar: AppBar(
         title: const Text("Categories"), // Translated title
-        backgroundColor: theme.appBarTheme.backgroundColor, // Use theme's app bar background color
-        titleTextStyle: theme.appBarTheme.titleTextStyle, // Use theme's app bar title text style
+        backgroundColor: theme.appBarTheme
+            .backgroundColor, // Use theme's app bar background color
+        titleTextStyle: theme
+            .appBarTheme.titleTextStyle, // Use theme's app bar title text style
       ),
       body: Column(
         children: [
@@ -213,16 +229,24 @@ class _CategoryPageState extends State<CategoryPage> {
                   label: const Text("Expense"), // Translated label
                   selected: _selectedType == "Expense",
                   onSelected: (_) => setState(() => _selectedType = "Expense"),
-                  selectedColor: theme.primaryColor, // Use theme's primary color when selected
-                  labelStyle: TextStyle(color: _selectedType == "Expense" ? theme.colorScheme.onPrimary : theme.textTheme.bodyMedium?.color),
+                  selectedColor: theme
+                      .primaryColor, // Use theme's primary color when selected
+                  labelStyle: TextStyle(
+                      color: _selectedType == "Expense"
+                          ? theme.colorScheme.onPrimary
+                          : theme.textTheme.bodyMedium?.color),
                 ),
                 const SizedBox(width: 8),
                 ChoiceChip(
                   label: const Text("Income"), // Translated label
                   selected: _selectedType == "Income",
                   onSelected: (_) => setState(() => _selectedType = "Income"),
-                  selectedColor: theme.primaryColor, // Use theme's primary color when selected
-                  labelStyle: TextStyle(color: _selectedType == "Income" ? theme.colorScheme.onPrimary : theme.textTheme.bodyMedium?.color),
+                  selectedColor: theme
+                      .primaryColor, // Use theme's primary color when selected
+                  labelStyle: TextStyle(
+                      color: _selectedType == "Income"
+                          ? theme.colorScheme.onPrimary
+                          : theme.textTheme.bodyMedium?.color),
                 ),
               ],
             ),
@@ -230,47 +254,59 @@ class _CategoryPageState extends State<CategoryPage> {
           Divider(color: theme.dividerColor), // Use theme's divider color
           Expanded(
             child: filtered.isEmpty
-                ? Center(child: Text('No categories found', style: theme.textTheme.bodyLarge)) // Use theme's text style
+                ? Center(
+                    child: Text('No categories found',
+                        style: theme
+                            .textTheme.bodyLarge)) // Use theme's text style
                 : ReorderableListView(
-              onReorder: _onReorder,
-              // Drag from the handle right away; the default on phones needs a long press.
-              buildDefaultDragHandles: false,
-              children: [
-                for (final (index, cat) in filtered.indexed)
-                  ListTile(
-                    key: ValueKey(cat['id']),
-                    leading: ReorderableDragStartListener(
-                      index: index,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        child: Icon(Icons.drag_handle, color: theme.iconTheme.color),
-                      ),
-                    ),
-                    title: Text(cat['name'], style: theme.textTheme.titleMedium), // Use theme's title text style
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        IconButton(
-                          icon: Icon(Icons.edit, color: theme.iconTheme.color), // Use theme's icon color
-                          onPressed: () => _editCategory(cat),
+                    onReorder: _onReorder,
+                    // Drag from the handle right away; the default on phones needs a long press.
+                    buildDefaultDragHandles: false,
+                    children: [
+                      for (final (index, cat) in filtered.indexed)
+                        ListTile(
+                          key: ValueKey(cat['id']),
+                          leading: ReorderableDragStartListener(
+                            index: index,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 8),
+                              child: Icon(Icons.drag_handle,
+                                  color: theme.iconTheme.color),
+                            ),
+                          ),
+                          title: Text(cat['name'],
+                              style: theme.textTheme
+                                  .titleMedium), // Use theme's title text style
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                icon: Icon(Icons.edit,
+                                    color: theme.iconTheme
+                                        .color), // Use theme's icon color
+                                onPressed: () => _editCategory(cat),
+                              ),
+                              IconButton(
+                                icon: Icon(Icons.delete,
+                                    color: theme.colorScheme
+                                        .error), // Use theme's error color
+                                onPressed: () => _deleteCategory(cat['id']),
+                              ),
+                            ],
+                          ),
                         ),
-                        IconButton(
-                          icon: Icon(Icons.delete, color: theme.colorScheme.error), // Use theme's error color
-                          onPressed: () => _deleteCategory(cat['id']),
-                        ),
-                      ],
-                    ),
+                    ],
                   ),
-              ],
-            ),
           ),
         ],
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: _addCategory,
-        backgroundColor: theme.floatingActionButtonTheme.backgroundColor, // Use theme's FAB background color
-        foregroundColor: theme.floatingActionButtonTheme.foregroundColor, // Use theme's FAB foreground color
-        child: Icon(Icons.add),
+        backgroundColor: theme.floatingActionButtonTheme
+            .backgroundColor, // Use theme's FAB background color
+        foregroundColor: theme.floatingActionButtonTheme
+            .foregroundColor, // Use theme's FAB foreground color
+        child: const Icon(Icons.add),
       ),
     );
   }

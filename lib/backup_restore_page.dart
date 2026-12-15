@@ -6,8 +6,8 @@ import 'auto_backup.dart';
 import 'main.dart' show themeNotifier;
 import 'sembast_helper.dart';
 import 'theme_manager.dart' show moneyMamaThemeKey;
-import 'dart:typed_data'; // NEW: Required for Uint8List (raw file bytes)
-import 'package:file_picker/file_picker.dart'; // NEW: For showing platform dialogs
+import 'dart:typed_data';
+import 'package:file_picker/file_picker.dart';
 
 class BackupRestorePage extends StatefulWidget {
   const BackupRestorePage({super.key});
@@ -15,7 +15,6 @@ class BackupRestorePage extends StatefulWidget {
   @override
   State<BackupRestorePage> createState() => _BackupRestorePageState();
 }
-
 
 class _BackupRestorePageState extends State<BackupRestorePage> {
   // Use the SembastHelper singleton instance
@@ -36,9 +35,7 @@ class _BackupRestorePageState extends State<BackupRestorePage> {
   void initState() {
     super.initState();
     AutoBackup.load();
-    _sembastHelper
-        .getSetting(autoBackupKey, defaultValue: true)
-        .then((value) {
+    _sembastHelper.getSetting(autoBackupKey, defaultValue: true).then((value) {
       if (mounted) setState(() => _autoBackupOn = value != false);
     });
   }
@@ -62,14 +59,15 @@ class _BackupRestorePageState extends State<BackupRestorePage> {
         isError: !ok);
   }
 
-
   void _showSnackBar(String message, {bool isError = false}) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
         // Use theme error color or primary color for status
-        backgroundColor: isError ? Theme.of(context).colorScheme.error : Theme.of(context).colorScheme.primary,
+        backgroundColor: isError
+            ? Theme.of(context).colorScheme.error
+            : Theme.of(context).colorScheme.primary,
         duration: const Duration(seconds: 3),
       ),
     );
@@ -93,7 +91,8 @@ class _BackupRestorePageState extends State<BackupRestorePage> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            style: TextButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.error),
+            style: TextButton.styleFrom(
+                foregroundColor: Theme.of(context).colorScheme.error),
             child: const Text('Replace data'),
           ),
         ],
@@ -124,10 +123,12 @@ class _BackupRestorePageState extends State<BackupRestorePage> {
       if (filePath != null) {
         _showSnackBar('Backup saved inside the app.');
       } else {
-        _showSnackBar('Saving the backup inside the app failed.', isError: true);
+        _showSnackBar('Saving the backup inside the app failed.',
+            isError: true);
       }
     } catch (e) {
-      _showSnackBar('An unexpected error occurred: ${e.toString()}', isError: true);
+      _showSnackBar('An unexpected error occurred: ${e.toString()}',
+          isError: true);
     } finally {
       if (mounted) {
         setState(() => _isAutoLocalBackingUp = false);
@@ -147,10 +148,13 @@ class _BackupRestorePageState extends State<BackupRestorePage> {
         await _applyRestoredSettings();
         _showSnackBar('Data restored from the backup inside the app.');
       } else {
-        _showSnackBar('Restore failed: the backup inside the app was not found or is damaged. Your data was not changed.', isError: true);
+        _showSnackBar(
+            'Restore failed: the backup inside the app was not found or is damaged. Your data was not changed.',
+            isError: true);
       }
     } catch (e) {
-      _showSnackBar('An unexpected error occurred: ${e.toString()}', isError: true);
+      _showSnackBar('An unexpected error occurred: ${e.toString()}',
+          isError: true);
     } finally {
       if (mounted) {
         setState(() => _isAutoLocalRestoring = false);
@@ -172,7 +176,8 @@ class _BackupRestorePageState extends State<BackupRestorePage> {
       final Uint8List? dataBytes = await _sembastHelper.getExportDataAsBytes();
 
       if (dataBytes == null || dataBytes.isEmpty) {
-        _showSnackBar('Export failed. No data to save or helper error.', isError: true);
+        _showSnackBar('Export failed. No data to save or helper error.',
+            isError: true);
         return;
       }
 
@@ -191,7 +196,6 @@ class _BackupRestorePageState extends State<BackupRestorePage> {
 
       // The file is already saved by FilePicker at this point.
       _showSnackBar('Data exported successfully to: $resultPath');
-
     } catch (e) {
       _showSnackBar('Error during file export: ${e.toString()}', isError: true);
     } finally {
@@ -230,9 +234,10 @@ class _BackupRestorePageState extends State<BackupRestorePage> {
         await _applyRestoredSettings();
         _showSnackBar('Data restored from the chosen file.');
       } else {
-        _showSnackBar('Restore failed: this file is damaged or is not a Money Mama backup. Your data was not changed.', isError: true);
+        _showSnackBar(
+            'Restore failed: this file is damaged or is not a Money Mama backup. Your data was not changed.',
+            isError: true);
       }
-
     } catch (e) {
       _showSnackBar('Error during file import: ${e.toString()}', isError: true);
     } finally {
@@ -242,17 +247,16 @@ class _BackupRestorePageState extends State<BackupRestorePage> {
     }
   }
 
-
-
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
 
     // Disable all buttons if any operation is running
-    final isBusy = _isAutoLocalBackingUp || _isAutoLocalRestoring ||
-        _isExportingSpecific || _isImportingSpecific || _isBackingUpNow;
-
-    // final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+    final isBusy = _isAutoLocalBackingUp ||
+        _isAutoLocalRestoring ||
+        _isExportingSpecific ||
+        _isImportingSpecific ||
+        _isBackingUpNow;
 
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
@@ -266,7 +270,8 @@ class _BackupRestorePageState extends State<BackupRestorePage> {
           // CARD 0: Daily automatic backup to Download/Money Mama.
           Card(
             elevation: 4,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             child: Padding(
               padding: const EdgeInsets.all(16.0),
               child: Column(
@@ -291,8 +296,8 @@ class _BackupRestorePageState extends State<BackupRestorePage> {
                     '$autoBackupsKept are kept, and they stay even if the app is '
                     'uninstalled. To restore one, use "Import from Chosen File".',
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                    ),
+                          color: colorScheme.onSurfaceVariant,
+                        ),
                   ),
                   const SizedBox(height: 12),
                   AnimatedBuilder(
@@ -319,15 +324,18 @@ class _BackupRestorePageState extends State<BackupRestorePage> {
                         ? SizedBox(
                             width: 20,
                             height: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: colorScheme.onPrimary),
+                            child: CircularProgressIndicator(
+                                strokeWidth: 2, color: colorScheme.onPrimary),
                           )
                         : Icon(Icons.backup, color: colorScheme.onPrimary),
-                    label: Text(_isBackingUpNow ? 'Backing Up...' : 'Back Up Now'),
+                    label:
+                        Text(_isBackingUpNow ? 'Backing Up...' : 'Back Up Now'),
                     onPressed: isBusy ? null : _backupNow,
                     style: ElevatedButton.styleFrom(
                       foregroundColor: colorScheme.onPrimary,
                       backgroundColor: colorScheme.primary,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8)),
                       padding: const EdgeInsets.symmetric(vertical: 12),
                       elevation: 4,
                     ),
@@ -342,7 +350,8 @@ class _BackupRestorePageState extends State<BackupRestorePage> {
           // CARD 1: User-Specified File Backup/Restore (MANUAL SAVE AS / RESTORE FROM)
           Card(
             elevation: 4,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             child: Padding(
               padding: const EdgeInsets.all(16.0),
               child: Column(
@@ -353,31 +362,38 @@ class _BackupRestorePageState extends State<BackupRestorePage> {
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
-                      color: colorScheme.tertiary, // Tertiary for manual file actions
+                      color: colorScheme
+                          .tertiary, // Tertiary for manual file actions
                     ),
                   ),
                   const SizedBox(height: 8),
                   Text(
                     'Allows you to use a platform file picker to save/load data to any location on your device.',
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                    ),
+                          color: colorScheme.onSurfaceVariant,
+                        ),
                   ),
                   const SizedBox(height: 16),
                   ElevatedButton.icon(
                     icon: _isExportingSpecific
                         ? SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: colorScheme.onTertiary),
-                    )
-                        : Icon(Icons.file_upload, color: colorScheme.onTertiary),
-                    label: Text(_isExportingSpecific ? 'Exporting File...' : 'Export to Chosen File (Save As)'),
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                                strokeWidth: 2, color: colorScheme.onTertiary),
+                          )
+                        : Icon(Icons.file_upload,
+                            color: colorScheme.onTertiary),
+                    label: Text(_isExportingSpecific
+                        ? 'Exporting File...'
+                        : 'Export to Chosen File (Save As)'),
                     onPressed: isBusy ? null : _exportDataToUserChosenFile,
                     style: ElevatedButton.styleFrom(
                       foregroundColor: colorScheme.onTertiary,
-                      backgroundColor: colorScheme.tertiary, // Tertiary for main export
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      backgroundColor:
+                          colorScheme.tertiary, // Tertiary for main export
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8)),
                       padding: const EdgeInsets.symmetric(vertical: 12),
                       elevation: 4,
                     ),
@@ -386,17 +402,24 @@ class _BackupRestorePageState extends State<BackupRestorePage> {
                   ElevatedButton.icon(
                     icon: _isImportingSpecific
                         ? SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: colorScheme.onTertiaryContainer),
-                    )
-                        : Icon(Icons.file_download, color: colorScheme.onTertiaryContainer),
-                    label: Text(_isImportingSpecific ? 'Importing File...' : 'Import from Chosen File (Restore From)'),
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: colorScheme.onTertiaryContainer),
+                          )
+                        : Icon(Icons.file_download,
+                            color: colorScheme.onTertiaryContainer),
+                    label: Text(_isImportingSpecific
+                        ? 'Importing File...'
+                        : 'Import from Chosen File (Restore From)'),
                     onPressed: isBusy ? null : _importDataFromUserChosenFile,
                     style: ElevatedButton.styleFrom(
                       foregroundColor: colorScheme.onTertiaryContainer,
-                      backgroundColor: colorScheme.tertiaryContainer, // Tertiary Container for secondary action
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      backgroundColor: colorScheme
+                          .tertiaryContainer, // Tertiary Container for secondary action
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8)),
                       padding: const EdgeInsets.symmetric(vertical: 12),
                       elevation: 2,
                     ),
@@ -408,10 +431,11 @@ class _BackupRestorePageState extends State<BackupRestorePage> {
 
           const SizedBox(height: 24),
 
-          // CARD 2: Automatic App-Managed Local Backup/Restore (FIXED LOCATION)
+          // CARD 2: Backup inside the app's private folder.
           Card(
             elevation: 4,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             child: Padding(
               padding: const EdgeInsets.all(16.0),
               child: Column(
@@ -422,31 +446,37 @@ class _BackupRestorePageState extends State<BackupRestorePage> {
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
-                      color: colorScheme.secondary, // Secondary for auto local actions
+                      color: colorScheme
+                          .secondary, // Secondary for auto local actions
                     ),
                   ),
                   const SizedBox(height: 8),
                   Text(
                     'Keeps one copy in the app\'s private folder. It is deleted if the app is uninstalled.',
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                    ),
+                          color: colorScheme.onSurfaceVariant,
+                        ),
                   ),
                   const SizedBox(height: 16),
                   ElevatedButton.icon(
                     icon: _isAutoLocalBackingUp
                         ? SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: colorScheme.onSecondary),
-                    )
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                                strokeWidth: 2, color: colorScheme.onSecondary),
+                          )
                         : Icon(Icons.save, color: colorScheme.onSecondary),
-                    label: Text(_isAutoLocalBackingUp ? 'Saving...' : 'Save Backup Inside App'),
+                    label: Text(_isAutoLocalBackingUp
+                        ? 'Saving...'
+                        : 'Save Backup Inside App'),
                     onPressed: isBusy ? null : _backupDataToAutoLocal,
                     style: ElevatedButton.styleFrom(
                       foregroundColor: colorScheme.onSecondary,
-                      backgroundColor: colorScheme.secondary, // Secondary for main backup
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      backgroundColor:
+                          colorScheme.secondary, // Secondary for main backup
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8)),
                       padding: const EdgeInsets.symmetric(vertical: 12),
                       elevation: 4,
                     ),
@@ -455,17 +485,24 @@ class _BackupRestorePageState extends State<BackupRestorePage> {
                   ElevatedButton.icon(
                     icon: _isAutoLocalRestoring
                         ? SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: colorScheme.onSecondaryContainer),
-                    )
-                        : Icon(Icons.folder_open, color: colorScheme.onSecondaryContainer),
-                    label: Text(_isAutoLocalRestoring ? 'Restoring...' : 'Restore Backup From App'),
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: colorScheme.onSecondaryContainer),
+                          )
+                        : Icon(Icons.folder_open,
+                            color: colorScheme.onSecondaryContainer),
+                    label: Text(_isAutoLocalRestoring
+                        ? 'Restoring...'
+                        : 'Restore Backup From App'),
                     onPressed: isBusy ? null : _restoreDataFromAutoLocal,
                     style: ElevatedButton.styleFrom(
                       foregroundColor: colorScheme.onSecondaryContainer,
-                      backgroundColor: colorScheme.secondaryContainer, // Secondary Container for secondary action
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      backgroundColor: colorScheme
+                          .secondaryContainer, // Secondary Container for secondary action
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8)),
                       padding: const EdgeInsets.symmetric(vertical: 12),
                       elevation: 2,
                     ),
@@ -475,7 +512,6 @@ class _BackupRestorePageState extends State<BackupRestorePage> {
             ),
           ),
           const SizedBox(height: 24),
-
         ],
       ),
     );

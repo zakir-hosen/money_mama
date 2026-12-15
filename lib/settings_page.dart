@@ -83,7 +83,6 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
-
   Future<void> _showCurrencyPicker() async {
     showCurrencyPicker(
       context: context,
@@ -135,14 +134,15 @@ class _SettingsPageState extends State<SettingsPage> {
               children: [
                 SwitchListTile(
                   title: const Text('Hide amounts on home screen widget'),
-                  subtitle: const Text('Show only how much of the budget is used'),
+                  subtitle:
+                      const Text('Show only how much of the budget is used'),
                   value: _hideWidgetAmounts,
                   onChanged: _onHideWidgetAmountsChanged,
                 ),
                 if (_canAddWidget)
-                  ListTile(
-                    title: const Text('Add widget to home screen'),
-                    trailing: const Icon(Icons.add_to_home_screen),
+                  const ListTile(
+                    title: Text('Add widget to home screen'),
+                    trailing: Icon(Icons.add_to_home_screen),
                     onTap: HomeWidgetSync.addToHomeScreen,
                   ),
               ],

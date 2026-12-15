@@ -1,7 +1,8 @@
 import 'dart:async';
 import 'dart:convert'; // Required for JSON encoding/decoding
 import 'dart:io'; // Required for File access
-import 'dart:typed_data'; // NEW: Required for Uint8List for file export
+import 'dart:typed_data';
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:sembast/sembast.dart';
 import 'package:sembast_sqflite/sembast_sqflite.dart';
 import 'package:sqflite/sqflite.dart' as sqflite;
@@ -22,7 +23,8 @@ class SembastHelper {
   final _settingsStore = stringMapStoreFactory.store('settings');
 
   // Database
-  final DatabaseFactory _dbFactory = getDatabaseFactorySqflite(sqflite.databaseFactory);
+  final DatabaseFactory _dbFactory =
+      getDatabaseFactorySqflite(sqflite.databaseFactory);
   Database? _db;
 
   // LOCAL FILE INTEGRATION
@@ -83,7 +85,6 @@ class SembastHelper {
     return _db!;
   }
 
-
   // ====================
   // Expense Methods
   // ====================
@@ -95,16 +96,6 @@ class SembastHelper {
     await _updateTotal('totalExpense', (data['amount'] as num).toDouble());
     return await _expenseStore.add(db, data);
   }
-
-  // Future<List<RecordSnapshot<int, Map<String, dynamic>>>> getExpenses() async {
-  //   final db = await database;
-  //   return await _expenseStore.find(db,
-  //       finder: Finder(sortOrders: [
-  //         SortOrder('date', false), // latest first
-  //       ]));
-  // }
-
-  // added  new plan store so comment it fully
 
   Future<int> updateExpense(int key, Map<String, dynamic> data) async {
     final db = await database;
@@ -202,8 +193,9 @@ class SembastHelper {
       final filtered = categories.where((c) => c['type'] == data['type']);
       if (filtered.isNotEmpty) {
         newOrder = filtered
-            .map((c) => c['order'] as int? ?? 0)
-            .reduce((a, b) => a > b ? a : b) + 1;
+                .map((c) => c['order'] as int? ?? 0)
+                .reduce((a, b) => a > b ? a : b) +
+            1;
       }
       data['order'] = newOrder;
     }
@@ -211,13 +203,15 @@ class SembastHelper {
     // Give every new category its own key. Keying by name made an Income and
     // an Expense category with the same name overwrite each other. Categories
     // created by older builds keep their name keys, which is fine.
-    final String key = '${data['type']}_${DateTime.now().microsecondsSinceEpoch}';
+    final String key =
+        '${data['type']}_${DateTime.now().microsecondsSinceEpoch}';
     await _categoryStore.record(key).put(db, data);
   }
 
   /// Whether a category of [type] is already called [name] (ignoring case and
   /// surrounding spaces). [exceptKey] skips one category, for renames.
-  Future<bool> categoryNameExists(String name, String type, {String? exceptKey}) async {
+  Future<bool> categoryNameExists(String name, String type,
+      {String? exceptKey}) async {
     final wanted = name.trim().toLowerCase();
     final categories = await getCategories();
     return categories.any((c) =>
@@ -253,7 +247,6 @@ class SembastHelper {
     });
   }
 
-
   Future<List<Map<String, dynamic>>> getCategories() async {
     final db = await database;
     final finder = Finder(sortOrders: [SortOrder('order', true)]);
@@ -261,19 +254,23 @@ class SembastHelper {
     return records.map((r) => {'id': r.key, ...r.value}).toList();
   }
 
-  Future<String> updateCategory(String key, Map<String, dynamic> dataToUpdate) async {
+  Future<String> updateCategory(
+      String key, Map<String, dynamic> dataToUpdate) async {
     final db = await database;
     await _categoryStore.record(key).update(db, dataToUpdate);
     return key;
   }
 
-  Future<void> updateCategoryOrders(List<Map<String, dynamic>> categories) async {
+  Future<void> updateCategoryOrders(
+      List<Map<String, dynamic>> categories) async {
     final db = await database;
     await db.transaction((txn) async {
       for (int i = 0; i < categories.length; i++) {
         final category = categories[i];
         if (category['id'] != null) {
-          await _categoryStore.record(category['id'] as String).update(txn, {'order': i});
+          await _categoryStore
+              .record(category['id'] as String)
+              .update(txn, {'order': i});
         }
       }
     });
@@ -297,7 +294,8 @@ class SembastHelper {
     final db = await database;
     final category = await _categoryStore.record(key).get(db);
     if (category == null) return (records: 0, budgets: 0);
-    final recordStore = category['type'] == 'Income' ? _incomeStore : _expenseStore;
+    final recordStore =
+        category['type'] == 'Income' ? _incomeStore : _expenseStore;
     final records = await recordStore.count(
       db,
       filter: Filter.equals('category', category['name']),
@@ -313,7 +311,8 @@ class SembastHelper {
   }
 
   /// Reset categories: delete all and insert defaults
-  Future<void> resetCategories(List<Map<String, dynamic>> defaultCategories) async {
+  Future<void> resetCategories(
+      List<Map<String, dynamic>> defaultCategories) async {
     final db = await database;
     await db.transaction((txn) async {
       // Delete all existing
@@ -336,9 +335,11 @@ class SembastHelper {
     final db = await database;
     await _settingsStore.record(key).put(db, {'value': value});
   }
+
   /// Saves the selected theme name.
   Future<void> saveThemeName(String themeName) async {
-    await saveSetting('theme', themeName); // 'theme' is the key used in main.dart
+    await saveSetting(
+        'theme', themeName); // 'theme' is the key used in main.dart
   }
 
   Future<dynamic> getSetting(String key, {dynamic defaultValue}) async {
@@ -357,7 +358,8 @@ class SembastHelper {
     return 'BDT';
   }
 
-  Future<void> saveCurrencyCode(String code) => saveSetting('currencyCode', code);
+  Future<void> saveCurrencyCode(String code) =>
+      saveSetting('currencyCode', code);
 
   // ====================
   // Total Balances
@@ -379,7 +381,9 @@ class SembastHelper {
       // Key by type and name: the defaults include "🏠 Rent" for both Expense
       // and Income, and a name-only key let the Income one replace the other.
       for (var cat in _defaultCategories) {
-        await _categoryStore.record('${cat['type']}:${cat['name']}').put(db, cat);
+        await _categoryStore
+            .record('${cat['type']}:${cat['name']}')
+            .put(db, cat);
       }
     }
   }
@@ -443,7 +447,8 @@ class SembastHelper {
       await _settingsStore.delete(txn);
 
       // Restore expenses
-      final List<Map<String, dynamic>> expenses = (data['expenses'] as List).cast<Map<String, dynamic>>();
+      final List<Map<String, dynamic>> expenses =
+          (data['expenses'] as List).cast<Map<String, dynamic>>();
       for (var record in expenses) {
         final key = record['id'] as int;
         record.remove('id'); // ID is the key in sembast
@@ -451,7 +456,8 @@ class SembastHelper {
       }
 
       // Restore incomes
-      final List<Map<String, dynamic>> incomes = (data['incomes'] as List).cast<Map<String, dynamic>>();
+      final List<Map<String, dynamic>> incomes =
+          (data['incomes'] as List).cast<Map<String, dynamic>>();
       for (var record in incomes) {
         final key = record['id'] as int;
         record.remove('id');
@@ -459,7 +465,8 @@ class SembastHelper {
       }
 
       // Restore categories
-      final List<Map<String, dynamic>> categories = (data['categories'] as List).cast<Map<String, dynamic>>();
+      final List<Map<String, dynamic>> categories =
+          (data['categories'] as List).cast<Map<String, dynamic>>();
       for (var record in categories) {
         final key = record['id'] as String;
         record.remove('id');
@@ -467,7 +474,8 @@ class SembastHelper {
       }
 
       // Restore settings
-      final List<Map<String, dynamic>> settings = (data['settings'] as List).cast<Map<String, dynamic>>();
+      final List<Map<String, dynamic>> settings =
+          (data['settings'] as List).cast<Map<String, dynamic>>();
       for (var record in settings) {
         final key = record['id'] as String;
         record.remove('id');
@@ -509,7 +517,7 @@ class SembastHelper {
   // Local File Integration (Fixed App Location & User-Chosen Location)
   // ====================
 
-  /// **NEW/CRITICAL:** Exports all database data as raw bytes (Uint8List).
+  /// Exports all database data as raw bytes (Uint8List).
   /// This method is required by the `file_picker` package's `saveFile()`
   /// function on mobile platforms for the user-chosen export.
   Future<Uint8List?> getExportDataAsBytes() async {
@@ -520,7 +528,7 @@ class SembastHelper {
       // Convert the string to UTF-8 bytes
       return Uint8List.fromList(utf8.encode(jsonContent));
     } catch (e) {
-      print('Error encoding data for byte export: $e');
+      debugPrint('Error encoding data for byte export: $e');
       return null;
     }
   }
@@ -538,7 +546,7 @@ class SembastHelper {
 
       return file.path;
     } catch (e) {
-      print('Error during fixed local backup: $e');
+      debugPrint('Error during fixed local backup: $e');
       return null;
     }
   }
@@ -548,7 +556,7 @@ class SembastHelper {
     try {
       final file = await _localFile;
       if (!await file.exists()) {
-        print('Local backup file not found at expected location.');
+        debugPrint('Local backup file not found at expected location.');
         return false;
       }
 
@@ -556,17 +564,18 @@ class SembastHelper {
       final jsonContent = await file.readAsString();
 
       // 2. Deserialize JSON
-      final Map<String, dynamic> data = json.decode(jsonContent) as Map<String, dynamic>;
+      final Map<String, dynamic> data =
+          json.decode(jsonContent) as Map<String, dynamic>;
 
       // 3. Import data into database
       await importDatabase(data);
 
       return true;
     } on FormatException catch (e) {
-      print('Error parsing fixed local backup JSON: $e');
+      debugPrint('Error parsing fixed local backup JSON: $e');
       return false;
     } catch (e) {
-      print('Error during fixed local restore: $e');
+      debugPrint('Error during fixed local restore: $e');
       return false;
     }
   }
@@ -582,26 +591,26 @@ class SembastHelper {
       final file = File(filePath);
       await file.writeAsBytes(dataBytes, flush: true);
 
-      print('Database exported to: $filePath');
+      debugPrint('Database exported to: $filePath');
       return filePath;
     } catch (e) {
-      print('Error during specific file export: $e');
+      debugPrint('Error during specific file export: $e');
       return null;
     }
   }
 
-  /// Imports database from a specific file path provided by the user/UI (NEW).
+  /// Imports database from a specific file path provided by the user/UI.
   /// This allows the user to select any file for 'Open File' functionality.
   Future<bool> importFromSpecificFile(String filePath) async {
     try {
       if (filePath.isEmpty) {
-        print('Error: File path cannot be empty for import.');
+        debugPrint('Error: File path cannot be empty for import.');
         return false;
       }
 
       final file = File(filePath);
       if (!await file.exists()) {
-        print('Specified backup file not found at path: $filePath');
+        debugPrint('Specified backup file not found at path: $filePath');
         return false;
       }
 
@@ -609,21 +618,21 @@ class SembastHelper {
       final jsonContent = await file.readAsString();
 
       // 2. Deserialize JSON
-      final Map<String, dynamic> data = json.decode(jsonContent) as Map<String, dynamic>;
+      final Map<String, dynamic> data =
+          json.decode(jsonContent) as Map<String, dynamic>;
 
       // 3. Import data into database (clears old data first)
       await importDatabase(data);
 
       return true;
     } on FormatException catch (e) {
-      print('Error parsing backup JSON from specific file: $e');
+      debugPrint('Error parsing backup JSON from specific file: $e');
       return false;
     } catch (e) {
-      print('Error during specific file import: $e');
+      debugPrint('Error during specific file import: $e');
       return false;
     }
   }
-
 
   // ==================
   // Stores for planning
@@ -655,7 +664,8 @@ class SembastHelper {
   }
 
   // Add this to your existing getExpenses method to support filtering by month
-  Future<List<RecordSnapshot<int, Map<String, dynamic>>>> getExpenses({String? monthYear}) async {
+  Future<List<RecordSnapshot<int, Map<String, dynamic>>>> getExpenses(
+      {String? monthYear}) async {
     final db = await database;
     final Finder finder;
 

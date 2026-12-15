@@ -30,7 +30,7 @@ Map<String, dynamic> backup({Map<String, dynamic> expense = const {}}) => {
     };
 
 void main() {
-  final refused = throwsFormatException;
+  const refused = throwsFormatException;
 
   test('accepts a complete backup', () => validateBackup(backup()));
   test('accepts older backups without budgets',

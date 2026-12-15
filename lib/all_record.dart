@@ -5,7 +5,6 @@ import 'money_format.dart';
 import 'readable_color.dart';
 import 'home_widget_sync.dart';
 import 'sembast_helper.dart';
-import 'settings_page.dart';
 import 'package:currency_picker/currency_picker.dart';
 
 class AllRecordPage extends StatefulWidget {
@@ -20,15 +19,14 @@ class _AllRecordPageState extends State<AllRecordPage> {
   List<Map<String, dynamic>> _expenses = [];
   bool _showBalanceCard = true;
   String _selectedCurrencySymbol = '৳';
-  String _selectedCurrencyCode = 'BDT';
 
   final ScrollController _scrollController = ScrollController();
 
-  double get _totalIncome =>
-      _incomes.fold(0.0, (sum, item) => sum + (item['amount'] as num).toDouble());
+  double get _totalIncome => _incomes.fold(
+      0.0, (sum, item) => sum + (item['amount'] as num).toDouble());
 
-  double get _totalExpense =>
-      _expenses.fold(0.0, (sum, item) => sum + (item['amount'] as num).toDouble());
+  double get _totalExpense => _expenses.fold(
+      0.0, (sum, item) => sum + (item['amount'] as num).toDouble());
 
   double get _balance => _totalIncome - _totalExpense;
 
@@ -76,7 +74,6 @@ class _AllRecordPageState extends State<AllRecordPage> {
     final currency = CurrencyService().findByCode(currencyCode);
     if (mounted && currency != null) {
       setState(() {
-        _selectedCurrencyCode = currency.code;
         _selectedCurrencySymbol = currency.symbol;
       });
     }
@@ -101,20 +98,24 @@ class _AllRecordPageState extends State<AllRecordPage> {
   }
 
   // Unified bottom sheet for adding income and expense
-  Future<void> _showAddForm({Map<String, dynamic>? record, String? type}) async {
+  Future<void> _showAddForm(
+      {Map<String, dynamic>? record, String? type}) async {
     final categories = await SembastHelper.instance.getCategories();
     final allCategories = categories.where((c) => c['type'] != null).toList();
 
     String currentType = type ?? 'Expense';
     String? selectedCategory = record?['category'];
     final amountController = TextEditingController(
-      text: record == null ? '' : _amountForEditing((record['amount'] as num).toDouble()),
+      text: record == null
+          ? ''
+          : _amountForEditing((record['amount'] as num).toDouble()),
     );
     String? amountError;
     // Set while a save is running so a second tap can't save the record again
     // or close the page underneath the form.
     bool isSaving = false;
-    DateTime selectedDate = record != null ? DateTime.parse(record['date']) : DateTime.now();
+    DateTime selectedDate =
+        record != null ? DateTime.parse(record['date']) : DateTime.now();
     String? note = record?['note'] ?? '';
     final noteController = TextEditingController(text: note);
 
@@ -139,10 +140,13 @@ class _AllRecordPageState extends State<AllRecordPage> {
         return StatefulBuilder(
           builder: (sfbContext, setSheetState) {
             List<Map<String, dynamic>> filteredCategories = allCategories
-                .where((c) => c['type'].toString().toLowerCase() == currentType.toLowerCase())
+                .where((c) =>
+                    c['type'].toString().toLowerCase() ==
+                    currentType.toLowerCase())
                 .toList();
 
-            final categoryNames = filteredCategories.map((c) => c['name'] as String).toList();
+            final categoryNames =
+                filteredCategories.map((c) => c['name'] as String).toList();
             final keepDeletedCategory = record != null &&
                 originalCategory != null &&
                 originalCategory.isNotEmpty &&
@@ -151,7 +155,8 @@ class _AllRecordPageState extends State<AllRecordPage> {
 
             if (selectedCategory != null &&
                 !categoryNames.contains(selectedCategory) &&
-                !(keepDeletedCategory && selectedCategory == originalCategory)) {
+                !(keepDeletedCategory &&
+                    selectedCategory == originalCategory)) {
               selectedCategory = null;
             }
 
@@ -164,12 +169,12 @@ class _AllRecordPageState extends State<AllRecordPage> {
                     24.0,
                     // The MediaQuery.of(context).viewInsets.bottom + 24.0 ensures the form
                     // is pushed up to be above the keyboard, and we add some padding.
-                    MediaQuery.of(context).viewInsets.bottom + 24.0
-                ),
+                    MediaQuery.of(context).viewInsets.bottom + 24.0),
                 // No need for Column's mainAxisSize: MainAxisSize.min here anymore,
                 // SingleChildScrollView will manage the height.
                 child: Column(
-                  mainAxisSize: MainAxisSize.min, // This is still useful for the Column itself if not constrained by parent
+                  mainAxisSize: MainAxisSize
+                      .min, // This is still useful for the Column itself if not constrained by parent
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     // Handle bar
@@ -200,7 +205,7 @@ class _AllRecordPageState extends State<AllRecordPage> {
                           child: _buildTypeButton(
                             'Expense',
                             currentType,
-                                (newType) {
+                            (newType) {
                               setSheetState(() {
                                 currentType = newType;
                                 selectedCategory = null;
@@ -213,7 +218,7 @@ class _AllRecordPageState extends State<AllRecordPage> {
                           child: _buildTypeButton(
                             'Income',
                             currentType,
-                                (newType) {
+                            (newType) {
                               setSheetState(() {
                                 currentType = newType;
                                 selectedCategory = null;
@@ -226,7 +231,10 @@ class _AllRecordPageState extends State<AllRecordPage> {
                     const SizedBox(height: 20),
 
                     DropdownButtonFormField<String>(
-                      value: selectedCategory,
+                      // Rebuilt when the type changes, which clears the
+                      // category (the lists differ).
+                      key: ValueKey(currentType),
+                      initialValue: selectedCategory,
                       decoration: InputDecoration(
                         labelText: 'Category (Optional)',
                         border: OutlineInputBorder(
@@ -254,9 +262,12 @@ class _AllRecordPageState extends State<AllRecordPage> {
 
                     TextField(
                       controller: amountController,
-                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      keyboardType:
+                          const TextInputType.numberWithOptions(decimal: true),
                       onChanged: (_) {
-                        if (amountError != null) setSheetState(() => amountError = null);
+                        if (amountError != null) {
+                          setSheetState(() => amountError = null);
+                        }
                       },
                       decoration: InputDecoration(
                         labelText: 'Amount',
@@ -294,17 +305,21 @@ class _AllRecordPageState extends State<AllRecordPage> {
                           firstDate: DateTime(2000),
                           lastDate: DateTime(2100),
                         );
-                        if (date != null) setSheetState(() => selectedDate = date);
+                        if (date != null) {
+                          setSheetState(() => selectedDate = date);
+                        }
                       },
                       child: Container(
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
-                          border: Border.all(color: Theme.of(context).colorScheme.outline),
+                          border: Border.all(
+                              color: Theme.of(context).colorScheme.outline),
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Row(
                           children: [
-                            Icon(Icons.calendar_today, color: Theme.of(context).colorScheme.primary),
+                            Icon(Icons.calendar_today,
+                                color: Theme.of(context).colorScheme.primary),
                             const SizedBox(width: 12),
                             Text(
                               'Date: ${DateFormat('MMM dd, yyyy').format(selectedDate)}',
@@ -328,59 +343,66 @@ class _AllRecordPageState extends State<AllRecordPage> {
                         ),
                         elevation: 2,
                       ),
-                      onPressed: isSaving ? null : () async {
-                        if (isSaving) return;
-                        final amount = parseAmount(amountController.text);
-                        if (amount == null || amount <= 0) {
-                          setSheetState(() => amountError = 'Enter an amount greater than 0');
-                          return;
-                        }
-                        if (amount > maxAmount) {
-                          setSheetState(() => amountError = amountTooLargeMessage);
-                          return;
-                        }
+                      onPressed: isSaving
+                          ? null
+                          : () async {
+                              if (isSaving) return;
+                              final amount = parseAmount(amountController.text);
+                              if (amount == null || amount <= 0) {
+                                setSheetState(() => amountError =
+                                    'Enter an amount greater than 0');
+                                return;
+                              }
+                              if (amount > maxAmount) {
+                                setSheetState(
+                                    () => amountError = amountTooLargeMessage);
+                                return;
+                              }
 
-                        isSaving = true;
-                        setSheetState(() {});
+                              isSaving = true;
+                              setSheetState(() {});
 
-                        final data = {
-                          'amount': amount,
-                          'category': selectedCategory,
-                          'note': noteController.text.trim(),
-                          'date': selectedDate.toIso8601String(),
-                        };
+                              final data = {
+                                'amount': amount,
+                                'category': selectedCategory,
+                                'note': noteController.text.trim(),
+                                'date': selectedDate.toIso8601String(),
+                              };
 
-                        if (record == null) {
-                          if (currentType == 'Income') {
-                            await SembastHelper.instance.addIncome(data);
-                          } else {
-                            await SembastHelper.instance.addExpense(data);
-                          }
-                        } else if (record['type'] == currentType) {
-                          if (currentType == 'Income') {
-                            await SembastHelper.instance.updateIncome(record['id'], data);
-                          } else {
-                            await SembastHelper.instance.updateExpense(record['id'], data);
-                          }
-                        } else {
-                          // Incomes and expenses live in separate stores with their
-                          // own ids, so a type change moves the record across.
-                          await SembastHelper.instance.moveRecord(
-                            id: record['id'] as int,
-                            fromType: record['type'] as String,
-                            data: data,
-                          );
-                        }
+                              if (record == null) {
+                                if (currentType == 'Income') {
+                                  await SembastHelper.instance.addIncome(data);
+                                } else {
+                                  await SembastHelper.instance.addExpense(data);
+                                }
+                              } else if (record['type'] == currentType) {
+                                if (currentType == 'Income') {
+                                  await SembastHelper.instance
+                                      .updateIncome(record['id'], data);
+                                } else {
+                                  await SembastHelper.instance
+                                      .updateExpense(record['id'], data);
+                                }
+                              } else {
+                                // Incomes and expenses live in separate stores with their
+                                // own ids, so a type change moves the record across.
+                                await SembastHelper.instance.moveRecord(
+                                  id: record['id'] as int,
+                                  fromType: record['type'] as String,
+                                  data: data,
+                                );
+                              }
 
-                        // Close the form if it's still open (the user may have swiped it
-                        // away during the save), then refresh the page underneath.
-                        if (context.mounted) Navigator.pop(context);
-                        if (!mounted) return;
-                        await _loadInitialData();
-                      },
+                              // Close the form if it's still open (the user may have swiped it
+                              // away during the save), then refresh the page underneath.
+                              if (context.mounted) Navigator.pop(context);
+                              if (!mounted) return;
+                              await _loadInitialData();
+                            },
                       child: Text(
                         record == null ? 'Add $currentType' : 'Save Changes',
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                        style: const TextStyle(
+                            fontSize: 16, fontWeight: FontWeight.w600),
                       ),
                     ),
                   ],
@@ -399,7 +421,8 @@ class _AllRecordPageState extends State<AllRecordPage> {
     return amount.toStringAsFixed(2).replaceFirst(RegExp(r'0$'), '');
   }
 
-  Widget _buildTypeButton(String title, String currentType, Function(String) onSelected) {
+  Widget _buildTypeButton(
+      String title, String currentType, Function(String) onSelected) {
     final bool isSelected = title == currentType;
     return ElevatedButton(
       onPressed: () => onSelected(title),
@@ -454,7 +477,8 @@ class _AllRecordPageState extends State<AllRecordPage> {
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFFDC2626),
               foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8)),
             ),
             child: const Text('Delete'),
           ),
@@ -482,10 +506,8 @@ class _AllRecordPageState extends State<AllRecordPage> {
     allRecords.sort((a, b) =>
         DateTime.parse(b['date']).compareTo(DateTime.parse(a['date'])));
 
-    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
-
     return Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.background,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: AppBar(
         title: const Text("All Records"),
         centerTitle: true,
@@ -494,239 +516,277 @@ class _AllRecordPageState extends State<AllRecordPage> {
       body: Column(
         children: [
           // Balance Card with enhanced design
-      // Replace the balance card section with this:
-      AnimatedContainer(
-      duration: const Duration(milliseconds: 300),
-      height: _showBalanceCard ? null : 0, // Change from fixed 120 to dynamic height
-      curve: Curves.easeOut,
-      child: _showBalanceCard
-          ? Container(
-        margin: const EdgeInsets.all(16),
-        padding: const EdgeInsets.all(16), // Reduced from 20 to 16
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: Theme.of(context).colorScheme.outline.withOpacity(0.2),
+          // Replace the balance card section with this:
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 300),
+            height: _showBalanceCard
+                ? null
+                : 0, // Change from fixed 120 to dynamic height
+            curve: Curves.easeOut,
+            child: _showBalanceCard
+                ? Container(
+                    margin: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.all(16), // Reduced from 20 to 16
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.surface,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: Theme.of(context)
+                            .colorScheme
+                            .outline
+                            .withValues(alpha: 0.2),
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Theme.of(context)
+                              .colorScheme
+                              .shadow
+                              .withValues(alpha: 0.05),
+                          blurRadius: 10,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: IntrinsicHeight(
+                      // Add IntrinsicHeight to allow dynamic sizing
+                      child: Column(
+                        mainAxisSize: MainAxisSize
+                            .min, // Add this to minimize column height
+                        children: [
+                          Text(
+                            "Current Balance",
+                            style: Theme.of(context).textTheme.bodyMedium,
+                          ),
+                          const SizedBox(height: 6), // Reduced from 8 to 6
+                          Flexible(
+                            // Wrap the balance text with Flexible
+                            child: Text(
+                              formatMoney(_balance, _selectedCurrencySymbol),
+                              style: TextStyle(
+                                fontSize: 22, // Reduced from 24 to 22
+                                fontWeight: FontWeight.bold,
+                                color: (_balance >= 0
+                                        ? const Color(0xFF059669)
+                                        : const Color(0xFFDC2626))
+                                    .onSurface(context),
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                              maxLines: 1,
+                            ),
+                          ),
+                          const SizedBox(height: 8), // Reduced from 12 to 8
+                          Flexible(
+                            // Wrap the row with Flexible
+                            child: Row(
+                              children: [
+                                _buildBalanceTile(
+                                  "Income",
+                                  _totalIncome,
+                                  const Color(0xFF059669),
+                                  Icons.trending_up,
+                                ),
+                                Container(
+                                  height: 20, // Reduced from 30 to 20
+                                  width: 1,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .outline
+                                      .withValues(alpha: 0.3),
+                                ),
+                                _buildBalanceTile(
+                                  "Expense",
+                                  _totalExpense,
+                                  const Color(0xFFDC2626),
+                                  Icons.trending_down,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                : const SizedBox.shrink(),
           ),
-          boxShadow: [
-            BoxShadow(
-              color: Theme.of(context).colorScheme.shadow.withOpacity(0.05),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: IntrinsicHeight( // Add IntrinsicHeight to allow dynamic sizing
-          child: Column(
-            mainAxisSize: MainAxisSize.min, // Add this to minimize column height
-            children: [
-              Text(
-                "Current Balance",
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
-              const SizedBox(height: 6), // Reduced from 8 to 6
-              Flexible( // Wrap the balance text with Flexible
-                child: Text(
-                  formatMoney(_balance, _selectedCurrencySymbol),
-                  style: TextStyle(
-                    fontSize: 22, // Reduced from 24 to 22
-                    fontWeight: FontWeight.bold,
-                    color: (_balance >= 0
-                            ? const Color(0xFF059669)
-                            : const Color(0xFFDC2626))
-                        .onSurface(context),
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                  maxLines: 1,
-                ),
-              ),
-              const SizedBox(height: 8), // Reduced from 12 to 8
-              Flexible( // Wrap the row with Flexible
-                child: Row(
-                  children: [
-                    _buildBalanceTile(
-                      "Income",
-                      _totalIncome,
-                      const Color(0xFF059669),
-                      Icons.trending_up,
-                    ),
-                    Container(
-                      height: 20, // Reduced from 30 to 20
-                      width: 1,
-                      color: Theme.of(context).colorScheme.outline.withOpacity(0.3),
-                    ),
-                    _buildBalanceTile(
-                      "Expense",
-                      _totalExpense,
-                      const Color(0xFFDC2626),
-                      Icons.trending_down,
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      )
-          : const SizedBox.shrink(),
-    ),
 
           // Records List
           Expanded(
             child: allRecords.isEmpty
                 ? Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    Icons.receipt_long_outlined,
-                    size: 64,
-                    color: Theme.of(context).colorScheme.outline,
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    'No records yet',
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      color: Theme.of(context).colorScheme.outline,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Tap the + button to add your first record',
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: Theme.of(context).colorScheme.outline,
-                    ),
-                  ),
-                ],
-              ),
-            )
-                : ListView.builder(
-              controller: _scrollController,
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 100),
-              itemCount: allRecords.length,
-              itemBuilder: (context, index) {
-                final record = allRecords[index];
-                final amount = (record['amount'] as num).toDouble();
-                final category = record['category'] ?? 'Unknown';
-                final type = record['type'];
-                final note = record['note'] ?? '';
-
-                final isIncome = type == 'Income';
-                final color = (isIncome
-                        ? const Color(0xFF059669)
-                        : const Color(0xFFDC2626))
-                    .onSurface(context);
-
-                return Dismissible(
-                  key: ValueKey(record['id']),
-                  background: Container(
-                    margin: const EdgeInsets.symmetric(vertical: 4),
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.primary,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    alignment: Alignment.centerLeft,
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    child: const Column(
+                    child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.edit, color: Colors.white),
-                        SizedBox(height: 4),
-                        Text('Edit', style: TextStyle(color: Colors.white, fontSize: 12)),
-                      ],
-                    ),
-                  ),
-                  secondaryBackground: Container(
-                    margin: const EdgeInsets.symmetric(vertical: 4),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFDC2626),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    alignment: Alignment.centerRight,
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    child: const Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(Icons.delete, color: Colors.white),
-                        SizedBox(height: 4),
-                        Text('Delete', style: TextStyle(color: Colors.white, fontSize: 12)),
-                      ],
-                    ),
-                  ),
-                  confirmDismiss: (direction) async {
-                    if (direction == DismissDirection.endToStart) {
-                      await _deleteRecord(type, record['id']);
-                      return false;
-                    } else if (direction == DismissDirection.startToEnd) {
-                      _showAddForm(record: record, type: type);
-                      return false;
-                    }
-                    return false;
-                  },
-                  child: Container(
-                    margin: const EdgeInsets.symmetric(vertical: 4),
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.surface,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: Theme.of(context).colorScheme.outline.withOpacity(0.2),
-                      ),
-                    ),
-                    child: ListTile(
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                      leading: Container(
-                        width: 48,
-                        height: 48,
-                        decoration: BoxDecoration(
-                          color: color.withOpacity(0.1),
-                          borderRadius: BorderRadius.circular(12),
+                        Icon(
+                          Icons.receipt_long_outlined,
+                          size: 64,
+                          color: Theme.of(context).colorScheme.outline,
                         ),
-                        child: Icon(
-                          isIncome ? Icons.trending_up : Icons.trending_down,
-                          color: color,
-                          size: 24,
-                        ),
-                      ),
-                      title: Text(
-                        category,
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      subtitle: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            DateFormat('MMM dd, yyyy').format(DateTime.parse(record['date'])),
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-                          if (note.isNotEmpty) ...[
-                            const SizedBox(height: 2),
-                            Text(
-                              note,
-                              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                fontStyle: FontStyle.italic,
+                        const SizedBox(height: 16),
+                        Text(
+                          'No records yet',
+                          style: Theme.of(context)
+                              .textTheme
+                              .titleMedium
+                              ?.copyWith(
+                                color: Theme.of(context).colorScheme.outline,
                               ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
-                        ],
-                      ),
-                      trailing: Text(
-                        '${isIncome ? '+' : '-'}${formatMoney(amount, _selectedCurrencySymbol)}',
-                        style: TextStyle(
-                          color: color,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 16,
                         ),
-                      ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Tap the + button to add your first record',
+                          style: Theme.of(context)
+                              .textTheme
+                              .bodyMedium
+                              ?.copyWith(
+                                color: Theme.of(context).colorScheme.outline,
+                              ),
+                        ),
+                      ],
                     ),
+                  )
+                : ListView.builder(
+                    controller: _scrollController,
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 100),
+                    itemCount: allRecords.length,
+                    itemBuilder: (context, index) {
+                      final record = allRecords[index];
+                      final amount = (record['amount'] as num).toDouble();
+                      final category = record['category'] ?? 'Unknown';
+                      final type = record['type'];
+                      final note = record['note'] ?? '';
+
+                      final isIncome = type == 'Income';
+                      final color = (isIncome
+                              ? const Color(0xFF059669)
+                              : const Color(0xFFDC2626))
+                          .onSurface(context);
+
+                      return Dismissible(
+                        key: ValueKey(record['id']),
+                        background: Container(
+                          margin: const EdgeInsets.symmetric(vertical: 4),
+                          decoration: BoxDecoration(
+                            color: Theme.of(context).colorScheme.primary,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          alignment: Alignment.centerLeft,
+                          padding: const EdgeInsets.symmetric(horizontal: 20),
+                          child: const Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(Icons.edit, color: Colors.white),
+                              SizedBox(height: 4),
+                              Text('Edit',
+                                  style: TextStyle(
+                                      color: Colors.white, fontSize: 12)),
+                            ],
+                          ),
+                        ),
+                        secondaryBackground: Container(
+                          margin: const EdgeInsets.symmetric(vertical: 4),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFDC2626),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          alignment: Alignment.centerRight,
+                          padding: const EdgeInsets.symmetric(horizontal: 20),
+                          child: const Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(Icons.delete, color: Colors.white),
+                              SizedBox(height: 4),
+                              Text('Delete',
+                                  style: TextStyle(
+                                      color: Colors.white, fontSize: 12)),
+                            ],
+                          ),
+                        ),
+                        confirmDismiss: (direction) async {
+                          if (direction == DismissDirection.endToStart) {
+                            await _deleteRecord(type, record['id']);
+                            return false;
+                          } else if (direction == DismissDirection.startToEnd) {
+                            _showAddForm(record: record, type: type);
+                            return false;
+                          }
+                          return false;
+                        },
+                        child: Container(
+                          margin: const EdgeInsets.symmetric(vertical: 4),
+                          decoration: BoxDecoration(
+                            color: Theme.of(context).colorScheme.surface,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .outline
+                                  .withValues(alpha: 0.2),
+                            ),
+                          ),
+                          child: ListTile(
+                            contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 16, vertical: 8),
+                            leading: Container(
+                              width: 48,
+                              height: 48,
+                              decoration: BoxDecoration(
+                                color: color.withValues(alpha: 0.1),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Icon(
+                                isIncome
+                                    ? Icons.trending_up
+                                    : Icons.trending_down,
+                                color: color,
+                                size: 24,
+                              ),
+                            ),
+                            title: Text(
+                              category,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .titleMedium
+                                  ?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                            ),
+                            subtitle: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  DateFormat('MMM dd, yyyy')
+                                      .format(DateTime.parse(record['date'])),
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                                if (note.isNotEmpty) ...[
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    note,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodySmall
+                                        ?.copyWith(
+                                          fontStyle: FontStyle.italic,
+                                        ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ],
+                              ],
+                            ),
+                            trailing: Text(
+                              '${isIncome ? '+' : '-'}${formatMoney(amount, _selectedCurrencySymbol)}',
+                              style: TextStyle(
+                                color: color,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 16,
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    },
                   ),
-                );
-              },
-            ),
           ),
         ],
       ),
@@ -739,7 +799,8 @@ class _AllRecordPageState extends State<AllRecordPage> {
   }
 
   // And update the _buildBalanceTile method:
-  Widget _buildBalanceTile(String label, double amount, Color color, IconData icon) {
+  Widget _buildBalanceTile(
+      String label, double amount, Color color, IconData icon) {
     color = color.onSurface(context);
     return Expanded(
       child: Column(
@@ -749,14 +810,15 @@ class _AllRecordPageState extends State<AllRecordPage> {
             mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, size: 14, color: color), // Reduced icon size from 16 to 14
+              Icon(icon,
+                  size: 14, color: color), // Reduced icon size from 16 to 14
               const SizedBox(width: 3), // Reduced from 4 to 3
               Flexible(
                 child: Text(
                   label,
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    fontSize: 11, // Make label text smaller
-                  ),
+                        fontSize: 11, // Make label text smaller
+                      ),
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,
                   maxLines: 1,
