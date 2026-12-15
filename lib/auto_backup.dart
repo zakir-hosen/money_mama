@@ -62,9 +62,9 @@ class AutoBackup {
 
   /// The time and fingerprint of the last backup are kept outside the
   /// database, so restoring a backup doesn't bring back old values.
-  static Future<File> get _stateFile async =>
-      File(join((await getApplicationDocumentsDirectory()).path,
-          'auto_backup_state.json'));
+  static Future<File> get _stateFile async => File(join(
+      (await getApplicationDocumentsDirectory()).path,
+      'auto_backup_state.json'));
 
   static Future<Map<String, dynamic>> _readState() async {
     try {

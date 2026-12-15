@@ -29,8 +29,7 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   Future<Map<String, dynamic>> _fetchAllData() async {
-    final currencyCode =
-    await SembastHelper.instance.getCurrencyCode();
+    final currencyCode = await SembastHelper.instance.getCurrencyCode();
     final currency = CurrencyService().findByCode(currencyCode);
 
     if (mounted && currency != null) {
@@ -63,8 +62,10 @@ class _DashboardPageState extends State<DashboardPage> {
     // are dated ahead), and never less than the current year.
     final latestYear = [
       DateTime.now().year,
-      ...[..._expenses, ..._incomes].map(
-          (r) => DateTime.tryParse(r['date']?.toString() ?? '')?.year ?? 0),
+      ...[
+        ..._expenses,
+        ..._incomes
+      ].map((r) => DateTime.tryParse(r['date']?.toString() ?? '')?.year ?? 0),
     ].reduce((a, b) => a > b ? a : b);
     showDialog(
       context: context,
@@ -117,8 +118,8 @@ class _DashboardPageState extends State<DashboardPage> {
                           });
                           Navigator.of(dialogContext).pop();
                         },
-                        child: Text(
-                            DateFormat.MMM().format(DateTime(pickerYear, month))),
+                        child: Text(DateFormat.MMM()
+                            .format(DateTime(pickerYear, month))),
                       ),
                     );
                   }),
@@ -157,8 +158,8 @@ class _DashboardPageState extends State<DashboardPage> {
     }).toList();
 
     // 4. Sort in descending order by amount
-    aggregatedList.sort(
-            (a, b) => (b['amount'] as num).compareTo(a['amount'] as num));
+    aggregatedList
+        .sort((a, b) => (b['amount'] as num).compareTo(a['amount'] as num));
 
     return aggregatedList.take(5).toList();
   }
@@ -241,7 +242,8 @@ class _DashboardPageState extends State<DashboardPage> {
                   child: LinearProgressIndicator(
                     value: progress,
                     minHeight: 8,
-                    backgroundColor: theme.colorScheme.outline.withValues(alpha: 0.1),
+                    backgroundColor:
+                        theme.colorScheme.outline.withValues(alpha: 0.1),
                     valueColor: AlwaysStoppedAnimation<Color>(color),
                   ),
                 ),
@@ -263,14 +265,14 @@ class _DashboardPageState extends State<DashboardPage> {
   Widget _buildMonthlyTopList() {
     final monthlyExpenseTotal = _expenses
         .where((e) =>
-    DateTime.parse(e['date']).month == _selectedMonth &&
-        DateTime.parse(e['date']).year == _selectedYear)
+            DateTime.parse(e['date']).month == _selectedMonth &&
+            DateTime.parse(e['date']).year == _selectedYear)
         .fold<double>(0, (prev, e) => prev + (e['amount'] as num).toDouble());
 
     final monthlyIncomeTotal = _incomes
         .where((e) =>
-    DateTime.parse(e['date']).month == _selectedMonth &&
-        DateTime.parse(e['date']).year == _selectedYear)
+            DateTime.parse(e['date']).month == _selectedMonth &&
+            DateTime.parse(e['date']).year == _selectedYear)
         .fold<double>(0, (prev, e) => prev + (e['amount'] as num).toDouble());
 
     final topExpenses = _getTopItems(
@@ -296,8 +298,8 @@ class _DashboardPageState extends State<DashboardPage> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
+                        fontWeight: FontWeight.bold,
+                      ),
                 ),
               ),
               const SizedBox(width: 8),
@@ -305,7 +307,7 @@ class _DashboardPageState extends State<DashboardPage> {
                 onTap: _showMonthPicker,
                 child: Container(
                   padding:
-                  const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   decoration: BoxDecoration(
                     color: Theme.of(context).colorScheme.surface,
                     borderRadius: BorderRadius.circular(8),
@@ -319,8 +321,8 @@ class _DashboardPageState extends State<DashboardPage> {
                   child: Row(
                     children: [
                       Text(
-                        DateFormat('MMM yyyy').format(
-                            DateTime(_selectedYear, _selectedMonth)),
+                        DateFormat('MMM yyyy')
+                            .format(DateTime(_selectedYear, _selectedMonth)),
                         style: Theme.of(context).textTheme.bodyMedium,
                       ),
                       const Icon(Icons.arrow_drop_down, size: 20),
@@ -339,7 +341,10 @@ class _DashboardPageState extends State<DashboardPage> {
               color: Theme.of(context).colorScheme.surface,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
-                color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
+                color: Theme.of(context)
+                    .colorScheme
+                    .outline
+                    .withValues(alpha: 0.2),
               ),
             ),
             child: Column(
@@ -353,14 +358,14 @@ class _DashboardPageState extends State<DashboardPage> {
                 Text(
                   'No data for this month',
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.outline,
-                  ),
+                        color: Theme.of(context).colorScheme.outline,
+                      ),
                 ),
                 Text(
                   'Add some transactions to see insights',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.outline,
-                  ),
+                        color: Theme.of(context).colorScheme.outline,
+                      ),
                 ),
               ],
             ),
@@ -371,9 +376,9 @@ class _DashboardPageState extends State<DashboardPage> {
             child: Text(
               'Top Expenses',
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-                color: const Color(0xFFDC2626).onPage(context),
-              ),
+                    fontWeight: FontWeight.w600,
+                    color: const Color(0xFFDC2626).onPage(context),
+                  ),
             ),
           ),
           ...topExpenses.map((e) => _buildTopItemCard(e,
@@ -385,9 +390,9 @@ class _DashboardPageState extends State<DashboardPage> {
             child: Text(
               'Top Incomes',
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-                color: const Color(0xFF059669).onPage(context),
-              ),
+                    fontWeight: FontWeight.w600,
+                    color: const Color(0xFF059669).onPage(context),
+                  ),
             ),
           ),
           ...topIncomes.map((e) => _buildTopItemCard(e,
@@ -484,25 +489,29 @@ class _DashboardPageState extends State<DashboardPage> {
               // Data is ready, perform calculations and build UI
               final monthlyExpense = _expenses
                   .where((e) =>
-              DateTime.parse(e['date']).month == _selectedMonth &&
-                  DateTime.parse(e['date']).year == _selectedYear)
-                  .fold<double>(0, (prev, e) => prev + (e['amount'] as num).toDouble());
+                      DateTime.parse(e['date']).month == _selectedMonth &&
+                      DateTime.parse(e['date']).year == _selectedYear)
+                  .fold<double>(
+                      0, (prev, e) => prev + (e['amount'] as num).toDouble());
 
               final monthlyIncome = _incomes
                   .where((e) =>
-              DateTime.parse(e['date']).month == _selectedMonth &&
-                  DateTime.parse(e['date']).year == _selectedYear)
-                  .fold<double>(0, (prev, e) => prev + (e['amount'] as num).toDouble());
+                      DateTime.parse(e['date']).month == _selectedMonth &&
+                      DateTime.parse(e['date']).year == _selectedYear)
+                  .fold<double>(
+                      0, (prev, e) => prev + (e['amount'] as num).toDouble());
 
               final monthlySave = monthlyIncome - monthlyExpense;
 
               final yearlyExpense = _expenses
                   .where((e) => DateTime.parse(e['date']).year == _selectedYear)
-                  .fold<double>(0, (prev, e) => prev + (e['amount'] as num).toDouble());
+                  .fold<double>(
+                      0, (prev, e) => prev + (e['amount'] as num).toDouble());
 
               final yearlyIncome = _incomes
                   .where((e) => DateTime.parse(e['date']).year == _selectedYear)
-                  .fold<double>(0, (prev, e) => prev + (e['amount'] as num).toDouble());
+                  .fold<double>(
+                      0, (prev, e) => prev + (e['amount'] as num).toDouble());
 
               final yearlySave = yearlyIncome - yearlyExpense;
 
@@ -513,28 +522,30 @@ class _DashboardPageState extends State<DashboardPage> {
 
                   // Summary Section
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                     child: Text(
                       'Summary',
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+                            fontWeight: FontWeight.bold,
+                          ),
                     ),
                   ),
 
                   // Monthly Summary
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                     child: Text(
                       DateFormat('MMMM yyyy')
                           .format(DateTime(_selectedYear, _selectedMonth)),
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: Theme.of(context)
-                            .colorScheme
-                            .primary
-                            .onPage(context),
-                      ),
+                            fontWeight: FontWeight.w600,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .primary
+                                .onPage(context),
+                          ),
                     ),
                   ),
                   _buildSummaryCard(
@@ -561,16 +572,17 @@ class _DashboardPageState extends State<DashboardPage> {
 
                   // Yearly Summary
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                     child: Text(
                       'Year $_selectedYear',
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: Theme.of(context)
-                            .colorScheme
-                            .primary
-                            .onPage(context),
-                      ),
+                            fontWeight: FontWeight.w600,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .primary
+                                .onPage(context),
+                          ),
                     ),
                   ),
                   _buildSummaryCard(

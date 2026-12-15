@@ -152,12 +152,12 @@ class ThemePage extends StatelessWidget {
   }
 
   Widget _buildThemeCard(
-      BuildContext context,
-      String title,
-      String themeKey,
-      Color backgroundColor,
-      Color textColor,
-      ) {
+    BuildContext context,
+    String title,
+    String themeKey,
+    Color backgroundColor,
+    Color textColor,
+  ) {
     return Card(
       color: backgroundColor,
       child: ListTile(

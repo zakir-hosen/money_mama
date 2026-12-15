@@ -377,8 +377,8 @@ class _PlanPageState extends State<PlanPage> {
                           const SizedBox(width: 8),
                           Icon(Icons.edit,
                               size: 18,
-                              color:
-                                  theme.colorScheme.onSurface.withValues(alpha: 0.7)),
+                              color: theme.colorScheme.onSurface
+                                  .withValues(alpha: 0.7)),
                         ],
                       ),
                       const SizedBox(height: 8),
