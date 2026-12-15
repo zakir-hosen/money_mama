@@ -73,6 +73,10 @@ class _DashboardPageState extends State<DashboardPage> {
         return StatefulBuilder(
           builder: (context, setDialogState) {
             final theme = Theme.of(context);
+            // Landscape has little height: 2 rows of 6 fit, 4 rows of 3
+            // don't and had to be scrolled.
+            final landscape =
+                MediaQuery.of(context).orientation == Orientation.landscape;
             return AlertDialog(
               title: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -96,8 +100,8 @@ class _DashboardPageState extends State<DashboardPage> {
                 width: double.maxFinite,
                 child: GridView.count(
                   shrinkWrap: true,
-                  crossAxisCount: 3,
-                  childAspectRatio: 2,
+                  crossAxisCount: landscape ? 6 : 3,
+                  childAspectRatio: landscape ? 2.5 : 2,
                   children: List.generate(12, (index) {
                     final month = index + 1;
                     final isSelected =
