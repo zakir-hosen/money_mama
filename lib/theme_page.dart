@@ -182,7 +182,12 @@ class ThemePage extends StatelessWidget {
                   _saveTheme(value);
                 }
               },
-              child: Radio<String>(value: themeKey),
+              // In the card's text colour; the theme's own colour can match
+              // the card (purple on the purple Money Mama card).
+              child: Radio<String>(
+                value: themeKey,
+                fillColor: WidgetStatePropertyAll(textColor),
+              ),
             );
           },
         ),
