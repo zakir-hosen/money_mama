@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import 'package:intl/intl.dart';
+
+import 'auto_backup.dart';
 import 'main.dart' show themeNotifier;
 import 'sembast_helper.dart';
 import 'theme_manager.dart' show moneyMamaThemeKey;
@@ -24,6 +27,40 @@ class _BackupRestorePageState extends State<BackupRestorePage> {
   // User-Specific File Backup states (Chosen File Path)
   bool _isExportingSpecific = false;
   bool _isImportingSpecific = false;
+
+  // Daily automatic backup to Download/Money Mama.
+  bool _autoBackupOn = true;
+  bool _isBackingUpNow = false;
+
+  @override
+  void initState() {
+    super.initState();
+    AutoBackup.load();
+    _sembastHelper
+        .getSetting(autoBackupKey, defaultValue: true)
+        .then((value) {
+      if (mounted) setState(() => _autoBackupOn = value != false);
+    });
+  }
+
+  Future<void> _setAutoBackup(bool on) async {
+    setState(() => _autoBackupOn = on);
+    await _sembastHelper.saveSetting(autoBackupKey, on);
+    // Turning it on makes today's backup straight away if one is due.
+    if (on) await AutoBackup.runIfDue();
+  }
+
+  Future<void> _backupNow() async {
+    setState(() => _isBackingUpNow = true);
+    final ok = await AutoBackup.backupNow();
+    if (!mounted) return;
+    setState(() => _isBackingUpNow = false);
+    _showSnackBar(
+        ok
+            ? 'Backup saved to Download/Money Mama.'
+            : 'Backup failed. Check that the phone has free space.',
+        isError: !ok);
+  }
 
 
   void _showSnackBar(String message, {bool isError = false}) {
@@ -85,9 +122,9 @@ class _BackupRestorePageState extends State<BackupRestorePage> {
     try {
       final filePath = await _sembastHelper.backupToLocalFile();
       if (filePath != null) {
-        _showSnackBar('Automatic Backup saved to app-managed location: $filePath');
+        _showSnackBar('Backup saved inside the app.');
       } else {
-        _showSnackBar('Automatic local backup failed.', isError: true);
+        _showSnackBar('Saving the backup inside the app failed.', isError: true);
       }
     } catch (e) {
       _showSnackBar('An unexpected error occurred: ${e.toString()}', isError: true);
@@ -108,9 +145,9 @@ class _BackupRestorePageState extends State<BackupRestorePage> {
       final success = await _sembastHelper.restoreFromLocalFile();
       if (success) {
         await _applyRestoredSettings();
-        _showSnackBar('Data restored from the automatic local backup.');
+        _showSnackBar('Data restored from the backup inside the app.');
       } else {
-        _showSnackBar('Restore failed: the automatic backup was not found or is damaged. Your data was not changed.', isError: true);
+        _showSnackBar('Restore failed: the backup inside the app was not found or is damaged. Your data was not changed.', isError: true);
       }
     } catch (e) {
       _showSnackBar('An unexpected error occurred: ${e.toString()}', isError: true);
@@ -213,7 +250,7 @@ class _BackupRestorePageState extends State<BackupRestorePage> {
 
     // Disable all buttons if any operation is running
     final isBusy = _isAutoLocalBackingUp || _isAutoLocalRestoring ||
-        _isExportingSpecific || _isImportingSpecific;
+        _isExportingSpecific || _isImportingSpecific || _isBackingUpNow;
 
     // final isDarkMode = Theme.of(context).brightness == Brightness.dark;
 
@@ -226,6 +263,82 @@ class _BackupRestorePageState extends State<BackupRestorePage> {
       body: ListView(
         padding: const EdgeInsets.all(16.0),
         children: [
+          // CARD 0: Daily automatic backup to Download/Money Mama.
+          Card(
+            elevation: 4,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            child: Padding(
+              padding: const EdgeInsets.all(16.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(
+                      'Daily Automatic Backup',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: colorScheme.primary,
+                      ),
+                    ),
+                    value: _autoBackupOn,
+                    onChanged: isBusy ? null : _setAutoBackup,
+                  ),
+                  Text(
+                    'Once a day, when you open the app and something has changed, '
+                    'a backup is saved to Download/Money Mama. The newest '
+                    '$autoBackupsKept are kept, and they stay even if the app is '
+                    'uninstalled. To restore one, use "Import from Chosen File".',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  AnimatedBuilder(
+                    animation: Listenable.merge(
+                        [AutoBackup.lastBackup, AutoBackup.lastFailed]),
+                    builder: (context, _) {
+                      final last = AutoBackup.lastBackup.value;
+                      final failed = AutoBackup.lastFailed.value;
+                      return Text(
+                        failed
+                            ? 'The last backup failed.'
+                            : last == null
+                                ? 'No backup saved yet.'
+                                : 'Last backup: ${DateFormat('MMM d, yyyy, h:mm a').format(last)}',
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                              color: failed ? colorScheme.error : null,
+                            ),
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  ElevatedButton.icon(
+                    icon: _isBackingUpNow
+                        ? SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2, color: colorScheme.onPrimary),
+                          )
+                        : Icon(Icons.backup, color: colorScheme.onPrimary),
+                    label: Text(_isBackingUpNow ? 'Backing Up...' : 'Back Up Now'),
+                    onPressed: isBusy ? null : _backupNow,
+                    style: ElevatedButton.styleFrom(
+                      foregroundColor: colorScheme.onPrimary,
+                      backgroundColor: colorScheme.primary,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      elevation: 4,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 24),
+
           // CARD 1: User-Specified File Backup/Restore (MANUAL SAVE AS / RESTORE FROM)
           Card(
             elevation: 4,
@@ -305,7 +418,7 @@ class _BackupRestorePageState extends State<BackupRestorePage> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    'Automatic App-Managed Local Backup',
+                    'Backup Inside the App',
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
@@ -314,7 +427,7 @@ class _BackupRestorePageState extends State<BackupRestorePage> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Saves data to a hidden, fixed location within the app\'s private documents folder.',
+                    'Keeps one copy in the app\'s private folder. It is deleted if the app is uninstalled.',
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       color: colorScheme.onSurfaceVariant,
                     ),
@@ -328,7 +441,7 @@ class _BackupRestorePageState extends State<BackupRestorePage> {
                       child: CircularProgressIndicator(strokeWidth: 2, color: colorScheme.onSecondary),
                     )
                         : Icon(Icons.save, color: colorScheme.onSecondary),
-                    label: Text(_isAutoLocalBackingUp ? 'Saving Locally...' : 'Automatic Local Backup'),
+                    label: Text(_isAutoLocalBackingUp ? 'Saving...' : 'Save Backup Inside App'),
                     onPressed: isBusy ? null : _backupDataToAutoLocal,
                     style: ElevatedButton.styleFrom(
                       foregroundColor: colorScheme.onSecondary,
@@ -347,7 +460,7 @@ class _BackupRestorePageState extends State<BackupRestorePage> {
                       child: CircularProgressIndicator(strokeWidth: 2, color: colorScheme.onSecondaryContainer),
                     )
                         : Icon(Icons.folder_open, color: colorScheme.onSecondaryContainer),
-                    label: Text(_isAutoLocalRestoring ? 'Loading Local Data...' : 'Restore from Automatic Local File'),
+                    label: Text(_isAutoLocalRestoring ? 'Restoring...' : 'Restore Backup From App'),
                     onPressed: isBusy ? null : _restoreDataFromAutoLocal,
                     style: ElevatedButton.styleFrom(
                       foregroundColor: colorScheme.onSecondaryContainer,
